@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NJ Shore"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <!-- The page may fetch from itself and from four public servers of NOAA and the National Weather Service, and from nowhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data: https://unidata-nexrad-level3.s3.amazonaws.com https://api.water.noaa.gov https://api.tidesandcurrents.noaa.gov https://api.weather.gov; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data: https://unidata-nexrad-level3.s3.amazonaws.com https://unidata-nexrad-level2.s3.amazonaws.com https://api.water.noaa.gov https://api.tidesandcurrents.noaa.gov https://api.weather.gov; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 /* VOICE: a quiet marine instrument; numbers first, every layer says where it came from
@@ -333,6 +333,7 @@ input[type=range].fut::-webkit-slider-runnable-track{background:linear-gradient(
 #njsn{position:fixed;left:50%;transform:translateX(-50%);top:calc(66px + env(safe-area-inset-top));z-index:12;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(143,211,255,.5);background:rgba(13,26,46,.95);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.35)}#njsn[hidden]{display:none}
 #osm{position:fixed;z-index:4;right:14px;bottom:8px;font-size:11px;line-height:1.3;color:rgba(235,243,255,.86);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 5px #000;transition:opacity .6s;pointer-events:auto}#osm a{color:inherit;text-decoration:none}#osm[data-off]{opacity:0;pointer-events:none}
 @media (max-width:760px){#osm{right:16px;bottom:auto;font-size:10.5px}#njsn{left:12px;transform:none;top:calc(62px + env(safe-area-inset-top));padding:0 15px;font-size:.92rem}}
+.l2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 2px;font-size:12.5px;color:var(--mut,#b9c6d6)}.l2 .ok::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#5fd38d;margin-right:7px;vertical-align:1px}.l2 .w{color:#ffcf7a}.l2 .chip{flex:none}
 </style>
 <section class="glass sheet" id="about" hidden role="dialog" aria-label="About this map">
   <button class="x" id="abx" aria-label="Close">×</button>
@@ -340,7 +341,7 @@ input[type=range].fut::-webkit-slider-runnable-track{background:linear-gradient(
   <p>A free storm, flood, surf and radar map of the New Jersey shore. It goes down to the street from Manasquan Inlet to Longport, Atlantic City included. No account and nothing to install.</p>
   <div class="njsw"><b>Experimental. Not for dispatch, navigation, or deciding whether you are safe.</b><br>In danger call 911. Never walk or drive into flood water. Official warnings: <a href="https://www.weather.gov/phi/" rel="noopener">weather.gov/phi</a>. Closed roads: <a href="https://511nj.org/" rel="noopener">511nj.org</a>. Not connected with the National Weather Service, NOAA, the State or any town.</div>
   <div class="grp">What is live</div>
-  <p>Radar, water gauges and warnings come straight from NOAA and the National Weather Service while you look. Forecasts are worked out again every hour or so, the big weather and wave runs a few times a day. The dot at the top says how old the layer on your screen is.</p>
+  <p>Radar, water gauges and warnings come straight from NOAA and the National Weather Service while you look. Storms in 3-D are drawn from whole scans of the Fort Dix radar that this page unpacks itself, about 14 MB each: by themselves on a computer, on a phone only when you ask. Forecasts are worked out again every hour or so, the big weather and wave runs a few times a day. The dot at the top says how old the layer on your screen is.</p>
   <div class="grp">No signal where you go?</div>
   <div id="abOff"></div>
   <div class="grp">How good is it?</div>
@@ -4386,7 +4387,7 @@ function rdPick() {           // the frames of the current choice, newest shown 
     if (P.vol) { /* made from whole volumes */ } else
     if (vt = v3Tilt()) F = vt.F;
     else { RD.tilt = -1; const k = v3Of(RD.prod); F = site.frames.filter(f => f[k]).map(f => ({ t: f.t, vcp: f.vcp, ...f[k] })); file = `${RD.src}_${k}.bin`; lf = RD.storm ? null : lvFrames(RD.src, k, F.length ? F[F.length - 1].t : 0); if (lf) F = lf; } }
-  const key = [RD.storm, RD.src, RD.prod === 'nxt' ? 'nxt' + FU.T0 : RD.prod, RD.tilt, lf ? lf.length + '@' + lf[lf.length - 1].t : ''].join('|'); if (RD.set?.key === key) return;
+  const key = [RD.storm, RD.src, RD.prod === 'nxt' ? 'nxt' + FU.T0 : RD.prod, RD.tilt, lf ? lf.length + '@' + lf[lf.length - 1].t : vt || P.vol && RD.prod !== 'nxt' ? 'v' + (V3.src?.vols || []).map(v => v.t).join('.') : ''].join('|'); if (RD.set?.key === key) return;
   if (lf && RD.set?.live && RD.set.F[0]?.lk === lf[0].lk) { const old = new Map(RD.set.F.map(f => [f.t, f])); F = lf.map(f => { const o = old.get(f.t); old.delete(f.t); return o || f; }); RD.set.F = [...old.values(), ...RD.set.F.slice(-1).filter(f => old.has(f.t))]; }      // a new scan joins the loop: the others stay loaded
   const last = RD.set ? RD.set.n - 1 : -1, at = RD.set?.at; for (const f of RD.set?.F || []) { if (F.includes(f)) continue; if (f.tex) WX.drop.push(f.tex); if (f.bmp) f.bmp.close?.(); f.tex = f.bmp = f.raw = null; }
   const keep = RD.set && RD.i >= 0 && RD.i < last ? at?.[RD.i] : null; if (RD.fx > 0) { const n = F.length ? F[F.length - 1].t : 0; FU.wish = RD.src === FU.src && n ? Math.max(0, RD.fx - (n - FU.T0) / 60) : 0; RD.fx = 0; if (RD.play) RD.play = false; } if (FU.src !== RD.src) FU.st = FU.key = ''; const set = RD.set = { key, F, P, grid, site, path: vt ? vt.path : site?.file ? 'data/volr/' + site.file : base + file, mos: RD.src === 'mosaic', live: !!lf, n: F.length, at: F.map(f => f.t) };
@@ -4423,7 +4424,7 @@ function rdHTML() {
     ${v3Tilts().length ? `<div class="row tilts"><span class="lab">Beam angle</span>${chip('tl', -1, RD.tilt < 0, 'Lowest')}${v3Tilts().map(q => chip('tl', q[0], RD.tilt === q[0], q[1].toFixed(1) + '°')).join('')}</div>` : ''}
     ${RD.rep ? `<div class="row"><button class="chip sm" data-rst="" aria-pressed="${live}">Now</button>${Object.entries(RD.rep).map(([k, r]) => `<button class="chip sm" data-rst="${k}" aria-pressed="${RD.storm === k}">${esc(r.label)} <small style="opacity:.6">${esc(r.when)}</small></button>`).join('')}</div>` : ''}
     <div class="tg"><label><input type="checkbox" id="rdSm" ${RD.smooth ? 'checked' : ''}>Smooth</label>${s.site ? `<label><input type="checkbox" id="rdRi" ${RD.rings ? 'checked' : ''}>Distance rings</label>` : ''}</div>
-    ${fuCan() ? `<p class="note" id="fuN">${fuNote()}</p>` : ''}<p class="note">${s.live ? `<span id="rdLv">${rdLiveTxt()}</span> ` : live ? `Newest scan here: ${esc(wxT(newest))}, ${wxAgo(old)} ago. ${RD.src !== 'mosaic' && V3.live?.sites[RD.src] && (RD.tilt >= 0 || s.P.vol || RD.prod === 'srv') ? 'Live: whole scans come about every 5 minutes, by themselves.' : RD.src !== 'mosaic' && LV.st === 'on' ? 'This picture comes with each update of the app; rain and snow, and wind are live' + (V3.live ? ', and so are the storms in 3-D.' : ' on the lowest beam.') : `This loop comes with each update of the app${nextUpd() ? ', the next about ' + esc(upAt(nextUpd())) : ''}. The forecast past it carries the rain up to now.` + (LV.st === 'old' && lvLast() ? ` The live feed has been silent since ${esc(wxT(lvLast()))}.` : '')} ` : esc(rdIX().note || '') + ' '}${s.P.id === 'nxt' ? 'The forecast pictures of the next hour added up: how fast rain falls for each strength of echo (Z = 300 R^1.4), on a grid of 2 km. Experimental.' : s.P.vol ? 'Made by this app from every beam of a whole NEXRAD Level 2 scan, on a grid of 1 km. Experimental; hail size after Witt (NWS, 1998).' : s.site ? `NEXRAD ${s.live ? 'Level 3' : 'Level 2'} at full resolution: ${Math.round(s.site.dr)} m along the beam, half a degree across${RD.prod === 'vel' && !s.live ? '. Winds past the radar\'s own limit are unfolded by us' : ''}. Tap the map for the reading, the beam\'s height and a slice through the storm.` : RD.prod === 'ref' ? 'NOAA MRMS: every radar in the East merged, with ground echoes removed, 1 km, every 6 minutes.' : 'NOAA MRMS rain total: radar, corrected with rain gauges for the longer periods.'} Source: NOAA NEXRAD on AWS (NSF Unidata) and NOAA MRMS.</p>`;
+    ${fuCan() ? `<p class="note" id="fuN">${fuNote()}</p>` : ''}${l2Flat()}<p class="note">${s.live ? `<span id="rdLv">${rdLiveTxt()}</span> ` : live ? `Newest scan here: ${esc(wxT(newest))}, ${wxAgo(old)} ago. ${RD.src !== 'mosaic' && V3.live?.sites[RD.src] && (RD.tilt >= 0 || s.P.vol || RD.prod === 'srv') ? 'Live: whole scans come about every 5 minutes, by themselves.' : RD.src !== 'mosaic' && LV.st === 'on' ? 'This picture comes with each update of the app; rain and snow, and wind are live' + (V3.live ? ', and so are the storms in 3-D.' : ' on the lowest beam.') : `This loop comes with each update of the app${nextUpd() ? ', the next about ' + esc(upAt(nextUpd())) : ''}. The forecast past it carries the rain up to now.` + (LV.st === 'old' && lvLast() ? ` The live feed has been silent since ${esc(wxT(lvLast()))}.` : '')} ` : esc(rdIX().note || '') + ' '}${s.P.id === 'nxt' ? 'The forecast pictures of the next hour added up: how fast rain falls for each strength of echo (Z = 300 R^1.4), on a grid of 2 km. Experimental.' : s.P.vol ? 'Made by this app from every beam of a whole NEXRAD Level 2 scan, on a grid of 1 km. Experimental; hail size after Witt (NWS, 1998).' : s.site ? `NEXRAD ${s.live ? 'Level 3' : 'Level 2'} at full resolution: ${Math.round(s.site.dr)} m along the beam, half a degree across${RD.prod === 'vel' && !s.live ? '. Winds past the radar\'s own limit are unfolded by us' : ''}. Tap the map for the reading, the beam\'s height and a slice through the storm.` : RD.prod === 'ref' ? 'NOAA MRMS: every radar in the East merged, with ground echoes removed, 1 km, every 6 minutes.' : 'NOAA MRMS rain total: radar, corrected with rain gauges for the longer periods.'} Source: NOAA NEXRAD on AWS (NSF Unidata) and NOAA MRMS.</p>`;
 }
 const rdLiveTxt = () => { const s = RD.set, n = s.F[s.F.length - 1].t; return `<b>Live.</b> Newest scan ${esc(wxT(n))}, ${wxAgo(Date.now() / 1000 - n)} ago. Each new scan joins by itself, about every 5 minutes, while this tab is open.`; };
 const rdLiveNote = () => { const e = $('#rdLv'); if (e && RD.set?.live) { e.innerHTML = rdLiveTxt(); rdBar(); } };
@@ -5257,19 +5258,12 @@ async function v3Load() { if (V3.ix || V3.loading) return V3.loading; return V3.
 function v3Src() {
   if (!V3.ix) return null; const st = RD.storm && V3.past?.storms[RD.storm], id = st ? RD.storm : RD.storm ? '' : 'now|' + (V3.ix.sites[RD.src] ? RD.src : 'KDIX') + (V3.live ? '|' + V3.live.id : ''); if (!id) return null; if (V3.src?.id === id) return V3.src;
   const sid = st ? Object.keys(st.sites)[0] : V3.ix.sites[RD.src] ? RD.src : 'KDIX', L = !st && V3.live?.sites, X = st ? st.sites[sid] : L?.[sid] || V3.ix.sites[sid]; if (!X || !X.vols.length) return null;
-  const s = v3Make(id, st ? id : 'now|' + sid, sid, X, st, st?.file || (st ? 'data/volr/' : 'data/vol/') + X.file), O = L || V3.ix.sites; s.also = st ? [] : Object.keys(O).filter(k => k !== sid && O[k].vols?.length && Math.abs(O[k].vols.at(-1).t - s.t1) < 1500).map(k => v3Make('now|' + k, 'now|' + k, k, O[k], null, 'data/vol/' + O[k].file)); s.G = Math.max(s.G, ...s.also.map(o => o.G)); const o = V3.src; if (o && (o.st || st ? o.id !== id : o.sid !== sid)) V3.t = st ? s.vols[s.vols.length >> 1].T : clamp(o.st ? s.t1 : V3.t || s.t1, s.t0, s.t1); return V3.src = s;
+  const s = v3Make(id, st ? id : 'now|' + sid, sid, X, st, st?.file || (st ? 'data/volr/' : 'data/vol/') + X.file), O = { ...V3.ix.sites, ...L }; s.also = st ? [] : Object.keys(O).filter(k => k !== sid && O[k].vols?.length && Math.abs(O[k].vols.at(-1).t - s.t1) < 1500).map(k => v3Make('now|' + k, 'now|' + k, k, O[k], null, 'data/vol/' + O[k].file)); s.G = Math.max(s.G, ...s.also.map(o => o.G)); const o = V3.src; if (o && (o.st || st ? o.id !== id : o.sid !== sid)) V3.t = st ? s.vols[s.vols.length >> 1].T : clamp(o.st ? s.t1 : V3.t || s.t1, s.t0, s.t1); return V3.src = s;
 }
 function v3Make(id, base, sid, S, st, path) {
-  const vols = S.vols.map((v, i) => { const q = { ...v, i, id: base + v.t, T: (v.t + v.t1) / 2, cuts: v.cuts.map((c, j) => ({ ...c, key: base + '|' + v.t + '|' + j })) }; if (v.lk) q.bytes = async () => { const B = await lvBytes(v.lk, v.t); return q.cuts.map(c => ({ key: c.key, el: c.el, na: c.na, g: c.g || 0, t: c.t, nyq: c.nyq, b: Object.fromEntries(['ref', 'vel', 'rho'].filter(k => c[k]).map(k => [k, B.slice(c[k][0], c[k][0] + c[k][1])])) })); }; return q; }), els = []; for (const c of vols.flatMap(v => v.cuts).sort((a, b) => a.el - b.el)) { const l = els[els.length - 1]; if (l && c.el - l.el < .28) { l.c.push(c); l.sum += c.el; } else els.push({ el: c.el, sum: c.el, c: [c] }); } for (const e of els) { e.el = e.sum / e.c.length; e.c.sort((a, b) => a.t - b.t); }
+  const vols = S.vols.map((v, i) => { const q = { ...v, i, id: base + v.t, T: (v.t + v.t1) / 2, cuts: v.cuts.map((c, j) => ({ ...c, key: base + '|' + v.t + '|' + j })) }; return q; }), els = []; for (const c of vols.flatMap(v => v.cuts).sort((a, b) => a.el - b.el)) { const l = els[els.length - 1]; if (l && c.el - l.el < .28) { l.c.push(c); l.sum += c.el; } else els.push({ el: c.el, sum: c.el, c: [c] }); } for (const e of els) { e.el = e.sum / e.c.length; e.c.sort((a, b) => a.t - b.t); }
   const G = Math.min(920, Math.max(200, ...vols.flatMap(v => v.cuts.map(c => c.g || 0)))), z = vols[vols.length - 1], t1 = Math.max(z.T, z.t1 - 40);
   return { id, sid, S, st, vols, els: els.slice(0, 24), path, G, t0: vols[0].T, t1, t2: st ? t1 : t1 + 3600, env: S.env?.length ? S.env.reduce((a, b) => Math.abs(b[0] - z.t) < Math.abs(a[0] - z.t) ? b : a) : null, tr: null, trT: 0, flow: [], also: [] };     // t2: past the newest scan the storm is only carried along
-}
-function v3LiveIn() {
-  if (!V3.ix || LV.st !== 'on') { if (V3.live && LV.st !== 'on') { V3.live = null; if (!RD.storm) V3.src = null; } return; } const sites = {}, small = V3G.lite || innerWidth < 760;
-  for (const k of ['KDIX', 'KDOX', 'KOKX']) { const a = (LV.list[k + '/VOL'] || []).filter(q => q.j && q.t > LV.at - 5400), old = V3.ix.sites[k]; if (!a.length || old && old.vols.at(-1)?.t > a[a.length - 1].t) continue; const vols = a.slice(k === 'KDIX' ? (small ? -3 : -5) : -2).map(q => ({ ...q.j, t: q.t, lk: k + '/VOL' })), m = vols[vols.length - 1]; sites[k] = { name: RDSRC[k], lat: m.lat, lon: m.lon, h: m.h, env: old?.env || Object.values(V3.ix.sites)[0]?.env || [], vols }; }
-  const sid = sites[RD.src] ? RD.src : 'KDIX'; if (!sites[sid]) return; const id = Object.entries(sites).map(([k, s]) => k + s.vols.at(-1).t).join(); if (V3.live?.id === id) return; const s0 = V3.src, edge = s0 && !s0.st && (!V3.t || Math.abs(V3.t - s0.t1) < 45); V3.live = { id, sites }; if (RD.storm) return;
-  const s = v3Src(); if (!s) return; if (s0 && s0.sid === s.sid) { s.tr = s0.tr; s.flow = s0.flow; s.top = s0.top; s.z99 = s0.z99; s.trV = s0.trV; s.trN = -1; } for (const v of s.vols) if (V3.wait.has(v.id)) V3.wait.get(v.id).then(() => { v.ok = true; }).catch(() => { });
-  if (V3.want) { if (edge && !V3.play) V3.t = s.t1; s.vols.forEach((_, i) => v3Vol(s, i).then(() => v3Cells(s)).catch(() => { })); v3Panel(); v3Tick(); v3Wake(); } else if (S.mode === 'radar' && V3.cells) v3Quiet(s, true);
 }
 // ---- bytes of a volume, unpacked by the worker; nothing is read twice
 function v3Vol(s, i) {
@@ -5466,7 +5460,7 @@ Object.assign(RP, {
 // the whole volumes of the radar shown, if there are any; every beam angle in them is a loop of its own
 const v3Has = () => { const s = V3.ix && v3Src(); return s && s.sid === RD.src ? s : null; }, V3FLAT = ['ref', 'vel', 'srv', 'rho', 'zdr'], v3Of = p => RP[p]?.of || p;
 const v3Tilts = () => { const s = v3Has(), k = v3Of(RD.prod); return s && V3FLAT.includes(RD.prod) ? s.els.map((e, i) => [i, e.el, e.c.some(c => c[k])]).filter((q, i) => i && q[2]) : []; };
-function v3Tilt() { const s = v3Has(), e = s?.els[RD.tilt], k = v3Of(RD.prod); return e && V3FLAT.includes(RD.prod) ? { path: s.path, F: e.c.filter(c => c[k]).map(c => ({ t: Math.round(c.t), el: c.el, o: c[k][0], n: c[k][1], g: c.g, ...(s.S.vols[0].lk ? { lz: [c.key, k, s.vols.findIndex(v => v.cuts.includes(c))] } : {}) })) } : null; }
+function v3Tilt() { const s = v3Has(), e = s?.els[RD.tilt], k = v3Of(RD.prod); return e && V3FLAT.includes(RD.prod) ? { path: s.path, F: e.c.filter(c => c[k]).map(c => ({ t: Math.round(c.t), el: c.el, o: c[k][0], n: c[k][1], g: c.g, ...(s.vols.find(v => v.cuts.includes(c))?.l2 ? { lz: [c.key, k, s.vols.findIndex(v => v.cuts.includes(c))] } : {}) })) } : null; }
 // the codes of one frame, whatever it comes from: a file of the app, a live lowest scan, a live whole volume; storm wind has the storm's motion taken off
 async function rdCodes(set, f) {
   if (f.nxt) return fuTotal(V3.src);
@@ -5513,7 +5507,7 @@ function v3HTML() {
 const v3Body = () => { const s = V3.ix && v3Src(); return s ? `${!V3.want && RD.prod === 'srv' ? `<p class="note">Taken off: ${s.tr ? 'the storm\'s motion, ' + v3Dir(v3Mv(s, RD.set?.F[RD.i]?.t || s.t1)) : 'measuring the storm\'s motion…'}</p>` : ''}<div id="v3Q">${V3.want ? v3Set(s) : ''}</div><div id="v3L">${v3List(s)}</div>` : ''; };
 const v3Chip = (k, v, on, t) => `<button class="chip sm" data-${k}="${v}" aria-pressed="${on}">${t}</button>`;
 function v3Top(s) {                              // always in reach: the clock and the looks
-  if (V3.err) return `<p class="note">${esc(V3.err)}</p>`; return `<div class="time"><button class="play" id="v3pl" aria-label="Play the storm">${V3.play ? '❚❚' : '▶'}</button><div class="sl"><label for="v3S" id="v3T">${esc(v3Say(s))}</label><output id="v3b" ${V3.busy ? '' : 'hidden'}>loading…</output><input id="v3S" type="range" class="${s.t2 > s.t1 + 60 ? 'fut' : ''}" style="--f:${((s.t1 - s.t0) / (s.t2 - s.t0) * 100).toFixed(1)}%" min="${s.t0}" max="${s.t2}" step="10" value="${clamp(V3.t || s.t1, s.t0, s.t2)}"></div></div><div class="row v3l">${Object.entries(V3LOOK).map(([k, t]) => v3Chip('v3l', k, V3.look === k, t)).join('')}</div>`;
+  if (V3.err) return `<p class="note">${esc(V3.err)}</p>`; return `<div class="time"><button class="play" id="v3pl" aria-label="Play the storm">${V3.play ? '❚❚' : '▶'}</button><div class="sl"><label for="v3S" id="v3T">${esc(v3Say(s))}</label><output id="v3b" ${V3.busy ? '' : 'hidden'}>loading…</output><input id="v3S" type="range" class="${s.t2 > s.t1 + 60 ? 'fut' : ''}" style="--f:${((s.t1 - s.t0) / (s.t2 - s.t0) * 100).toFixed(1)}%" min="${s.t0}" max="${s.t2}" step="10" value="${clamp(V3.t || s.t1, s.t0, s.t2)}"></div></div>${l2HTML(s)}<div class="row v3l">${Object.entries(V3LOOK).map(([k, t]) => v3Chip('v3l', k, V3.look === k, t)).join('')}</div>`;
 }
 function v3Set(s) {                              // everything else
   if (V3.err) return ''; const L = V3.look, sl = (id, t, o, a, b, st, v) => `<div class="sl"><label for="${id}">${t}</label><output id="${id}o">${o}</output><input id="${id}" type="range" min="${a}" max="${b}" step="${st}" value="${v}"></div>`;
@@ -6310,6 +6304,159 @@ const PAD = () => innerWidth < 760 ? { top: 70, bottom: 190, left: 24, right: 24
 $$('#nav [data-n]').forEach(b => b.onclick = () => { placeMenu(false); map.fitBounds(NAV[+b.dataset.n][1], { padding: PAD(), duration: 1400 }); $('#placeN').textContent = NAV[+b.dataset.n][0].replace('Whole Bight', 'Mid-Atlantic'); });
 addEventListener('resize', () => { sizeFlow(); sizeLbl(); buildFlow(); queueLabels(true); placeBadge(); });
 if (!('DecompressionStream' in window)) toast('This browser cannot unpack model layers; seafloor and observations still work.', 6000);
+// ================= whole storm scans, straight from the radar's own archive =================
+// NOAA lays every finished Level 2 volume into an open bucket that any website may read: 14 MB, 14 to 25 sweeps, each value as the radar measured it.
+// A few workers unpack it here (bzip2, then the radar's own messages) and lay the sweeps out the way the stored volumes come, so the 3-D view, its cells
+// and its slices work on the newest scan. Nothing passes through a server of ours.
+function L2WORK(self) {
+  const MOM = { REF: 'ref', VEL: 'vel', RHO: 'rho', ZDR: 'zdr' }, NG = 920;
+  // ---- bzip2, one stream
+  let tt = null, out = new Uint8Array(2400000); const crcSkip = 32;
+  function bunzip(s) {
+    if (s[0] !== 66 || s[1] !== 90 || s[2] !== 104) throw new Error('not bzip2'); const cap = (s[3] - 48) * 100000; if (!tt || tt.length < cap) tt = new Uint32Array(cap);
+    let ip = 4, bb = 0, bn = 0, op = 0; const N = s.length, need = n => { while (bn < n) { bb = bb << 8 | (ip < N ? s[ip] : 0); ip++; bn += 8; } }, bits = n => { if (n > 24) { const h = bits(n - 16); return h * 65536 + bits(16); } need(n); bn -= n; return bb >>> bn & (1 << n) - 1; };
+    const seen = new Uint8Array(256), mtf = new Uint8Array(256), len = new Uint8Array(258), cnt = new Int32Array(257), FAST = 10, fast = [], lim = [], bas = [], per = [], minL = []; for (let i = 0; i < 6; i++) { fast.push(new Uint16Array(1 << FAST)); lim.push(new Int32Array(22)); bas.push(new Int32Array(22)); per.push(new Uint16Array(258)); }
+    for (;;) {
+      const a = bits(24), b = bits(24); if (a === 0x177245 && b === 0x385090) break; if (a !== 0x314159 || b !== 0x265359) throw new Error('bzip2 block'); bits(crcSkip); if (bits(1)) throw new Error('old bzip2'); const orig = bits(24);
+      let nu = 0; const m16 = bits(16); for (let i = 0; i < 16; i++) if (m16 & 32768 >> i) { const m = bits(16); for (let j = 0; j < 16; j++) if (m & 32768 >> j) seen[nu++] = i * 16 + j; }
+      const al = nu + 2, ng = bits(3), ns = bits(15), sel = new Uint8Array(ns), pos = [0, 1, 2, 3, 4, 5]; for (let i = 0; i < ns; i++) { let j = 0; while (bits(1)) j++; const v = pos[j]; for (; j > 0; j--) pos[j] = pos[j - 1]; pos[0] = v; sel[i] = v; }
+      for (let t = 0; t < ng; t++) {
+        let c = bits(5); for (let i = 0; i < al; i++) { while (bits(1)) c += bits(1) ? -1 : 1; len[i] = c; }
+        // codes in order of length: the first 10 bits look the short ones up at once
+        const F = fast[t], L = lim[t], B = bas[t], P = per[t]; F.fill(0); let mn = 32, mx = 0; for (let i = 0; i < al; i++) { if (len[i] > mx) mx = len[i]; if (len[i] < mn) mn = len[i]; } let k = 0, code = 0; L.fill(-1); minL[t] = mn;
+        for (let l = mn; l <= mx; l++) { const c0 = code, k0 = k; for (let i = 0; i < al; i++) if (len[i] === l) { P[k++] = i; if (l <= FAST) { const f = code << FAST - l, n = 1 << FAST - l; F.fill(l << 9 | i, f, f + n); } code++; } L[l] = code - 1; B[l] = k0 - c0; code <<= 1; } L[21] = 0x7fffffff;
+      }
+      // move-to-front and run lengths
+      for (let i = 0; i < nu; i++) mtf[i] = seen[i]; cnt.fill(0); const EOB = nu + 1; let n = 0, gi = 0, gl = 0, F = null, L = null, B = null, P = null, mn = 0, run = 0, rb = 1;
+      for (;;) {
+        if (!gl) { const t = sel[gi++]; F = fast[t]; L = lim[t]; B = bas[t]; P = per[t]; mn = minL[t]; gl = 50; } gl--;
+        while (bn < 21) { bb = bb << 8 | (ip < N ? s[ip] : 0); ip++; bn += 8; }
+        let y; const f = F[bb >>> bn - 10 & 1023]; if (f) { bn -= f >> 9; y = f & 511; } else { let l = Math.max(mn, 11), c = bb >>> bn - l & (1 << l) - 1; while (c > L[l] || L[l] < 0) { l++; if (l > 20) throw new Error('bzip2 code'); c = bb >>> bn - l & (1 << l) - 1; } bn -= l; y = P[c + B[l]]; }
+        if (y < 2) { run += rb << y; rb <<= 1; continue; }
+        if (run) { const c = mtf[0]; if (n + run > cap) throw new Error('bzip2 size'); cnt[c] += run; tt.fill(c, n, n + run); n += run; run = 0; rb = 1; }
+        if (y === EOB) break; const j = y - 1, c = mtf[j]; if (j < 16) for (let q = j; q > 0; q--) mtf[q] = mtf[q - 1]; else mtf.copyWithin(1, 0, j); mtf[0] = c; cnt[c]++; tt[n++] = c;
+      }
+      let sum = 0; for (let i = 0; i < 256; i++) { const c = cnt[i]; cnt[i] = sum; sum += c; } for (let i = 0; i < n; i++) { const c = tt[i] & 255; tt[cnt[c]++] |= i << 8; }
+      // back through the sorted block, undoing the first run-length step
+      let p = tt[orig] >>> 8, rep = 0, last = -1; for (let left = n; left > 0; left--) {
+        p = tt[p]; const c = p & 255; p >>>= 8;
+        if (rep === 4) { if (op + c > out.length) grow(op + c); out.fill(last, op, op + c); op += c; rep = 0; last = -1; continue; }
+        if (c === last) rep++; else { rep = 1; last = c; } if (op >= out.length) grow(op + 1); out[op++] = c;
+      }
+    }
+    return op;
+  }
+  function grow(n) { const o = new Uint8Array(Math.max(n, out.length * 2)); o.set(out); out = o; }
+  // ---- the radials of one record: every value as the 8-bit code the stored volumes use
+  const KEYS = ['ref', 'vel', 'rho', 'zdr'], CODE = { ref: [2, 66], vel: [2, 129], rho: [300, -60.5], zdr: [16, 128] };
+  function rec(b, far) {
+    const L = bunzip(b), u = out, d = new DataView(u.buffer, 0, L), H = [], X = []; let q = 0, vol = null, B = new Uint8Array(480000), nB = 0;      // H: number, state, spacing, azimuth, elevation, time, fastest wind it can tell; X: where the four products lie in B
+    while (q + 28 <= L) {
+      const size = d.getUint16(q + 12), typ = u[q + 15]; if (typ !== 31) { q += 2432; continue; } const r = q + 28; q += 12 + 2 * size; if (r + 32 > L) break;
+      const nb = Math.min(10, d.getUint16(r + 30)), x4 = [0, 0, 0, 0, 0, 0, 0, 0]; let nyq = 0;
+      for (let k = 0; k < nb; k++) {
+        let a = d.getUint32(r + 32 + 4 * k); if (!a) continue; a += r; if (a + 28 > L) continue; const nm = String.fromCharCode(u[a + 1], u[a + 2], u[a + 3]);
+        if (u[a] === 68) {
+          const key = MOM[nm]; if (!key) continue; const ng = Math.min(far, d.getUint16(a + 8)), ws = u[a + 19], sc = d.getFloat32(a + 20), of = d.getFloat32(a + 24), [S, O] = CODE[key], p = a + 28; if (nB + ng > B.length) { const o = new Uint8Array(B.length * 2); o.set(B); B = o; } const g = B.subarray(nB, nB + ng);
+          if (ws === 8 && Math.abs(sc - S) < 1e-3 && Math.abs(of - O) < 1e-2) g.set(u.subarray(p, p + ng));
+          else for (let i = 0; i < ng; i++) { const x = ws === 8 ? u[p + i] : u[p + 2 * i] << 8 | u[p + 2 * i + 1]; if (x < 2) { g[i] = x; continue; } let c = Math.round((x - of) / sc * S + O); c = c < 2 ? 2 : c > 255 ? 255 : c; if (key === 'zdr') { c = Math.floor((c - 126) / 4) * 4 + 128; c = c < 2 ? 2 : c > 252 ? 252 : c; } g[i] = c; }
+          const w = KEYS.indexOf(key); x4[w] = nB; x4[w + 4] = ng; nB += ng;
+        } else if (nm === 'RAD') nyq = d.getUint16(a + 16) / 100; else if (nm === 'VOL' && !vol) vol = { lat: d.getFloat32(a + 8), lon: d.getFloat32(a + 12), h: d.getInt16(a + 16) + d.getUint16(a + 18), vcp: d.getUint16(a + 40) };
+      }
+      H.push(u[r + 22], u[r + 21], u[r + 20], d.getFloat32(r + 12), d.getFloat32(r + 24), (d.getUint16(r + 8) - 1) * 86400 + d.getUint32(r + 4) / 1000, nyq); X.push(...x4);
+    }
+    return { H: Float64Array.from(H), X: Int32Array.from(X), B: B.slice(0, nB), vol };
+  }
+  // ---- all radials of a volume -> its sweeps, weather only, in the shape of the stored ones (volume.py)
+  const med = a => { const b = Float64Array.from(a).sort(); return b[b.length >> 1]; };
+  function join(P) {
+    const cuts = []; let cur = null, vol = null; for (const p of P) { if (!p) continue; vol = vol || p.vol; for (let i = 0; i * 7 < p.H.length; i++) { const h = p.H.subarray(i * 7, i * 7 + 7), o = { n: h[0], st: h[1], sp: h[2], az: h[3], el: h[4], t: h[5], nyq: h[6], m: {} }; KEYS.forEach((k, j) => { const n = p.X[i * 8 + 4 + j]; if (n) { const a = p.X[i * 8 + j]; o.m[k] = p.B.subarray(a, a + n); } }); if (!cur || cur.n !== o.n || (o.st === 0 || o.st === 3) && cur.L.length) cuts.push(cur = { n: o.n, sp: o.sp, t: o.t, L: [], nyq: 0 }); cur.L.push(o); cur.t1 = o.t; if (o.nyq) cur.nyq = o.nyq; } }
+    const S = []; for (const c of cuts) {                    // the low tilts are scanned twice, once for rain and once for wind: the two become one sweep
+      if (c.L.length < (c.sp === 1 ? 680 : 340)) continue; const el = med(c.L.map(o => o.el)), has = k => c.L.some(o => o.m[k]), p = S[S.length - 1];
+      if (p && Math.abs(p.el - el) < .25 && !p.has.vel && has('vel') && p.sp === c.sp) { p.c2 = c; p.has.vel = true; p.t1 = c.t1; p.nyq = c.nyq; p.el = (p.el + el) / 2; continue; } S.push({ el, sp: c.sp, t: c.t, t1: c.t1, nyq: c.nyq, c1: c, c2: c, has: Object.fromEntries(KEYS.map(k => [k, has(k)])) });
+    }
+    const list = []; for (const s of S) { const o = sweep(s); if (o) list.push(o); } if (!list.length || !vol) throw new Error('no sweeps in this scan');
+    return { ...vol, t: Math.round(S[0].t), t1: Math.round(S[S.length - 1].t1), cuts: list };
+  }
+  function grid(c, k, na, G) {                               // rows clockwise from north; a radial that landed in its neighbour's row leaves a hole: the neighbour is copied
+    const o = new Uint8Array(na * G), full = new Uint8Array(na); for (const r of c.L) { const g = r.m[k]; if (!g) continue; const a = Math.floor(r.az * na / 360) % na; o.set(g.length > G ? g.subarray(0, G) : g, a * G); full[a] = 1; }
+    for (let a = 0; a < na; a++) if (!full[a]) { const u = (a + na - 1) % na, w = (a + 1) % na; if (full[u] === 1 && full[w] === 1) o.copyWithin(a * G, u * G, u * G + G); } return o;
+  }
+  function thin(k, a, wet, na, G) {                          // correlation and drop shape: mean of three gates and, at half a degree, of two rows
+    const two = na === 720, rows = two ? 360 : na, o = new Uint8Array(rows * G), [st, z] = k === 'rho' ? [3, 0] : [8, 128], v = new Float32Array(G + 2), n = new Float32Array(G + 2);
+    for (let r = 0; r < rows; r++) { v.fill(0); n.fill(0); for (let j = 0; j < (two ? 2 : 1); j++) { const b = (two ? r * 2 + j : r) * G; for (let g = 0; g < G; g++) if (wet[b + g] && a[b + g] > 1) { v[g + 1] += a[b + g]; n[g + 1]++; } } for (let g = 0; g < G; g++) { const c = n[g + 1] ? n[g] + n[g + 1] + n[g + 2] : 0; if (c) { const x = Math.round(((v[g] + v[g + 1] + v[g + 2]) / c - z) / st) * st + z; o[r * G + g] = x < 2 ? 2 : x > 255 ? 255 : x; } } } return o;
+  }
+  function sweep(s) {
+    if (!s.has.ref) return null; const { el } = s, na = s.sp === 1 ? 720 : 360, G = el < 4 ? NG : Math.min(NG, Math.floor(21000 / Math.sin(el * Math.PI / 180) / 250) + 8), z = grid(s.c1, 'ref', na, G), rho = s.has.rho ? grid(s.c1, 'rho', na, G) : null, N = na * G, w0 = new Uint8Array(N), wet = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (z[i] >= 76 && !(rho && rho[i] > 1 && rho[i] < 164 && z[i] < 116)) w0[i] = 1;      // from 5 dBZ; weak echoes that do not look like rain or snow are birds, dust or ground
+    let far = 0; for (let a = 0; a < na; a++) { const u = (a + na - 1) % na * G, b = a * G, w = (a + 1) % na * G; for (let g = 0; g < G; g++) if (w0[b + g]) { const l = g ? g - 1 : 1, r = g < G - 1 ? g + 1 : G - 2; if (w0[u + l] + w0[u + g] + w0[u + r] + w0[b + l] + 1 + w0[b + r] + w0[w + l] + w0[w + g] + w0[w + r] > 2) { wet[b + g] = 1; if (g > far) far = g; } } }
+    const base = { el: Math.round(el * 100) / 100, na, t: Math.round((s.t + s.t1) / 2 * 10) / 10, nyq: Math.round(s.nyq * 10) / 10 }; if (!far) return { ...base, g: 0, m: {} };
+    const g1 = Math.min(G, (far + 8 >> 2) * 4), cut = (a, rows) => { if (g1 === G) return a; const o = new Uint8Array(rows * g1); for (let r = 0; r < rows; r++) o.set(a.subarray(r * G, r * G + g1), r * g1); return o; }, m = {};
+    const Z = new Uint8Array(N); for (let i = 0; i < N; i++) if (wet[i]) { const c = Math.floor((z[i] - 65) / 2) * 2 + 66; Z[i] = c > 255 ? 255 : c; } m.ref = { w: g1, h: na, d: cut(Z, na) };
+    if (s.has.vel && s.nyq) { const v = grid(s.c2, 'vel', na, G), V = new Uint8Array(N); for (let a = 0; a < na; a++) { const u = (a + na - 1) % na * G, b = a * G, w = (a + 1) % na * G; for (let g = 0; g < G; g++) { if (v[b + g] < 2) continue; const l = g ? g - 1 : g, r = g < G - 1 ? g + 1 : g; if (wet[u + l] | wet[u + g] | wet[u + r] | wet[b + l] | wet[b + g] | wet[b + r] | wet[w + l] | wet[w + g] | wet[w + r]) V[b + g] = v[b + g]; } } m.vel = { w: g1, h: na, d: cut(V, na) }; }
+    for (const k of ['rho', 'zdr']) if (s.has[k]) { const a = thin(k, k === 'rho' ? rho : grid(s.c1, k, na, G), wet, na, G), rows = na === 720 ? 360 : na; m[k] = { w: g1, h: rows, d: cut(a, rows) }; }
+    return { ...base, g: g1, m };
+  }
+  self.onmessage = e => {
+    const m = e.data; try {
+      if (m.op === 'rec') { const o = rec(m.b, NG); self.postMessage({ id: m.id, ...o }, [o.H.buffer, o.X.buffer, o.B.buffer]); }
+      else if (m.op === 'join') { const v = join(m.P); self.postMessage({ id: m.id, v }, v.cuts.flatMap(c => Object.values(c.m).map(q => q.d.buffer))); }
+    } catch (x) { self.postMessage({ id: m.id, err: String(x && x.message || x).slice(0, 200) }); }
+  };
+  self.L2T = { bunzip: b => out.slice(0, bunzip(b)), rec, join };      // for tests outside a browser
+}
+// ---- the page's side: which scan is the newest, reading it while the workers unpack, handing it to the 3-D view
+const L2 = { S3: 'https://unidata-nexrad-level2.s3.amazonaws.com/', W: [], q: new Map(), id: 1, vol: {}, bad: new Map(), busy: null, stop: null, pc: 0, on: null, tmr: 0, at: 0, mb: 0, why: '' };
+const l2On = () => { if (L2.on === null) { let v = null; try { v = localStorage.getItem('njs.l2'); } catch (_) { /* not kept */ } L2.own = v === '1'; L2.on = v === null ? innerWidth > 760 && !navigator.connection?.saveData : L2.own; } return L2.on; };      // by itself on a computer; on a phone only when asked, a scan takes 14 MB
+const l2Site = () => V3.ix?.sites[RD.src] ? RD.src : 'KDIX', l2Have = k => Math.max(V3.ix?.sites[k]?.vols.at(-1)?.t || 0, (L2.vol[k] || []).at(-1)?.t || 0);
+function l2Pool() { while (L2.W.length < clamp((navigator.hardwareConcurrency || 4) - 1, 1, 4)) { const u = URL.createObjectURL(new Blob(['(' + L2WORK + ')(self)'], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = e => { const p = L2.q.get(e.data.id); L2.q.delete(e.data.id); if (p) e.data.err ? p.no(new Error(e.data.err)) : p.ok(e.data); }; w.onerror = e => { for (const p of L2.q.values()) p.no(new Error(e.message || 'worker')); L2.q.clear(); }; L2.W.push(w); } return L2.W; }
+function l2Ask(w, m, move) { const id = L2.id++; return new Promise((ok, no) => { L2.q.set(id, { ok, no }); w.postMessage({ ...m, id }, move || []); }); }
+// finished volumes of the last 50 minutes, oldest first (a volume lies there about a minute after its last sweep)
+async function l2List(k) {
+  const now = Date.now() / 1000, from = now - 3000, day = t => new Date(t * 1000).toISOString().slice(0, 10).replace(/-/g, '/'), key = t => `${day(t)}/${k}/${k}${webS(t).replace(/^(\d+)_(\d+)_(\d+)_(\d+)_(\d+)_(\d+)$/, '$1$2$3_$4$5$6')}`, days = [...new Set([day(from), day(now)])];
+  const X = await Promise.all(days.map(async d => (await fetch(`${L2.S3}?list-type=2&prefix=${d}/${k}/${d === day(from) ? '&start-after=' + key(from) : ''}`, { signal: AbortSignal.timeout(20000), cache: 'no-store' })).text()));
+  return X.flatMap(x => [...x.matchAll(/<Key>([^<]+)<\/Key>[\s\S]*?<Size>(\d+)<\/Size>/g)]).map(m => { const q = m[1].match(/(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)_V\d\d$/); return q && { key: m[1], n: +m[2], t: Date.UTC(q[1], q[2] - 1, q[3], q[4], q[5], q[6]) / 1000 }; }).filter(q => q && q.n > 1e6 && q.t > from && q.t < now + 60).sort((a, b) => a.t - b.t);
+}
+async function l2Read(k, f) {
+  const W = l2Pool(), ctl = L2.stop = new AbortController(), r = await fetch(L2.S3 + f.key, { signal: ctl.signal }); if (!r.ok) throw new Error('answer ' + r.status); const rd = r.body.getReader(), jobs = []; let buf = new Uint8Array(f.n + 65536), have = 0, p = 24, i = 0;
+  for (;;) {                                                  // every finished record goes to a worker while the rest is still on its way
+    const { done, value } = await rd.read(); if (done) break; if (have + value.length > buf.length) { const o = new Uint8Array(buf.length + value.length + 4e6); o.set(buf); buf = o; } buf.set(value, have); have += value.length; L2.pc = Math.min(99, Math.round(have / f.n * 100)); l2Say(); if (!l2Go()) { ctl.abort(); throw new Error('closed'); }
+    while (p + 4 <= have) { const n = Math.abs(new DataView(buf.buffer).getInt32(p)); if (!n || p + 4 + n > have) break; const b = buf.slice(p + 4, p + 4 + n); jobs.push(l2Ask(W[i++ % W.length], { op: 'rec', b }, [b.buffer])); jobs.at(-1).catch(() => { }); p += 4 + n; }
+  }
+  L2.mb += have / 1e6; buf = null; const P = await Promise.all(jobs), { v } = await l2Ask(W[0], { op: 'join', P: P.map(q => ({ H: q.H, X: q.X, B: q.B, vol: q.vol })) }, P.flatMap(q => [q.H.buffer, q.X.buffer, q.B.buffer]));
+  const id = `now|${k}`, take = v3Ask({ op: 'take', list: v.cuts.map((c, j) => ({ key: `${id}|${v.t}|${j}`, el: c.el, na: c.na, g: c.g, t: c.t, nyq: c.nyq, enc: 'z', fold: true, b: c.m })) }, v.cuts.flatMap(c => Object.values(c.m).map(q => q.d.buffer))); V3.wait.set(id + v.t, take); await take;
+  const L = L2.vol[k] = [...(L2.vol[k] || []).filter(q => q.t !== v.t), { t: v.t, f: f.t, j: { l2: 1, t: v.t, t1: v.t1, vcp: v.vcp, lat: v.lat, lon: v.lon, h: v.h, cuts: v.cuts.map(c => ({ el: c.el, na: c.na, t: c.t, nyq: c.nyq, g: c.g, ...Object.fromEntries(Object.keys(c.m).map(q => [q, [0, 1]])) })) } }].sort((a, b) => a.t - b.t);
+  const gone = L.splice(0, Math.max(0, L.length - (V3G.lite || innerWidth < 760 ? 3 : 5))); if (gone.length) { v3Ask({ op: 'drop', keys: gone.flatMap(q => q.j.cuts.map((_, j) => `${id}|${q.t}|${j}`)) }); for (const q of gone) V3.wait.delete(id + q.t); }
+  lvShow();                                                   // the 3-D view, or the flat picture made from whole scans, takes it in
+}
+const l2Use = () => V3.want || RD.src !== 'mosaic' && (RD.tilt >= 0 || !!RP[RD.prod]?.vol && RD.prod !== 'nxt' || RD.prod === 'srv'), l2Go = () => S.mode === 'radar' && !RD.storm && !!V3.ix && l2On() && (l2Use() || L2.own && V3.cells);      // what is on the screen is made from whole scans
+// the newest first; then, on a computer, the two before it, so that the storm's own path shows
+async function l2Tick() {
+  if (L2.busy || !l2Go() || !V3.ix || document.hidden) return; return L2.busy = (async () => {
+    const k = l2Site(); try {
+      const F = (await l2List(k)).filter(f => (L2.bad.get(f.key) || 0) < 2); L2.at = Date.now(); L2.why = ''; const was = f => (L2.vol[k] || []).some(q => q.f === f.t) || V3.ix.sites[k]?.vols.some(v => Math.abs(v.t - f.t) < 30), todo = [F.at(-1), ...(V3G.lite || innerWidth < 760 ? [] : [F.at(-2), F.at(-3)])].filter(f => f && !was(f));
+      for (const f of todo) { if (!l2Go() || l2Site() !== k) break; L2.pc = 1; l2Say(); try { await l2Read(k, f); } catch (e) { if (e.message === 'closed' || e.name === 'AbortError') break; L2.bad.set(f.key, (L2.bad.get(f.key) || 0) + 1); L2.why = navigator.onLine === false ? 'No signal.' : 'The newest scan could not be read.'; console.warn('radar volume', f.key, e.message || e); } }
+    } catch (e) { L2.why = navigator.onLine === false ? 'No signal.' : 'NOAA does not answer right now.'; console.warn('radar volumes', e.message || e); }
+    L2.pc = 0; L2.busy = null; l2Say(); if (l2Go() && l2Site() !== k) l2Tick();
+  })();
+}
+// as the app's own, but fed by this page: scans that came with the page stay in front when they join on without a gap
+function v3LiveIn() {
+  if (!V3.ix) return; const sites = {}, now = Date.now() / 1000;
+  for (const k of ['KDIX', 'KDOX', 'KOKX']) { const a = (L2.vol[k] || []).filter(q => q.t > now - 5400), old = V3.ix.sites[k]; if (!a.length || old && old.vols.at(-1).t > a.at(-1).t) continue; const keep = old ? old.vols.filter(v => v.t1 < a[0].t + 30 && a[0].t - old.vols.at(-1).t1 < 400) : [], j = a.at(-1).j; sites[k] = { ...old, name: RDSRC[k], lat: j.lat, lon: j.lon, h: j.h, env: old?.env || Object.values(V3.ix.sites)[0]?.env || [], vols: [...keep, ...a.map(q => q.j)] }; }
+  const sid = sites[RD.src] ? RD.src : 'KDIX'; if (!sites[sid]) return; const id = Object.entries(sites).map(([k, s]) => k + s.vols.map(v => v.t).join('.')).join(); if (V3.live?.id === id) return; const s0 = V3.src, edge = s0 && !s0.st && (!V3.t || Math.abs(V3.t - s0.t1) < 45); V3.live = { id, sites }; if (RD.storm) return;
+  const s = v3Src(); if (!s) return; if (s0 && s0.sid === s.sid) { s.tr = s0.tr; s.flow = s0.flow; s.top = s0.top; s.z99 = s0.z99; s.trV = s0.trV; s.trN = -1; } for (const v of s.vols) if (V3.wait.has(v.id)) V3.wait.get(v.id).then(() => { v.ok = true; }).catch(() => { });
+  if (V3.want) { if (edge && !V3.play) V3.t = s.t1; Promise.all(s.vols.map((_, i) => v3Vol(s, i).catch(() => { }))).then(() => v3Cells(s)); v3Panel(); v3Tick(); v3Wake(); } else if (S.mode === 'radar' && V3.cells) v3Quiet(s, true);
+}
+// ---- the line under the clock
+function l2HTML(s) {
+  if (s.st) return ''; const z = s.vols.at(-1), ago = Math.max(0, Math.round((Date.now() / 1000 - z.t1) / 60)), age = ago < 90 ? `${ago} min ago` : `${Math.round(ago / 60)} h ago`, at = v3When(z.t1);
+  return `<div class="l2" id="l2S">${l2On() ? `<span class="${L2.why ? 'w' : 'ok'}">${esc(L2.why || (L2.pc ? `Reading a new scan, ${L2.pc} %` : `Newest scan ${at}, ${age}`))}</span><button class="linkbtn" data-l2="0">Stop live</button>` : `<span>Scan of ${esc(at)}, ${age}</span><button class="chip sm hot" data-l2="1">Newest scan, 14 MB</button>`}</div>`;
+}
+const l2Flat = () => { const s = !V3.want && !RD.storm && V3.ix && (l2Use() || L2.own && V3.cells) && v3Src(); return s ? l2HTML(s) : ''; };
+function l2Say() { const e = $('#l2S'), s = V3.src; if (e && s) { const t = l2HTML(s); if (e.outerHTML !== t) e.outerHTML = t; } }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-l2]'); if (!b) return; L2.on = L2.own = b.dataset.l2 === '1'; try { localStorage.setItem('njs.l2', L2.on ? '1' : '0'); } catch (_) { /* for this visit only */ } L2.why = ''; if (L2.on) l2Tick(); else L2.stop?.abort(); l2Say(); });
+setInterval(() => { if (l2Go() && !document.hidden) { l2Say(); if (!L2.busy && Date.now() - L2.at > 40000) l2Tick(); } }, 10000);
 // ================= the website's own parts: about, a newer forecast, a link to what you see, the map's credit =================
 const NJS = { seen: Date.now(), hid: 0, at: null, up: null, tmr: 0 };
 function njsAbout() { const g = new Date(tms(MAN?.built)); $('#abVer').textContent = MAN ? `Forecast of ${fmtT(+g)}${MAN.code ? ` · program ${MAN.code}` : ''}` : ''; $('#abSr').onclick = () => { $('#about').hidden = true; openSources(); }; $('#abSc').onclick = () => { $('#about').hidden = true; openScores(); }; $('#abx').onclick = () => { $('#about').hidden = true; }; $('#about').hidden = false; if (offCan()) offState().then(offShow); else offShow(); }

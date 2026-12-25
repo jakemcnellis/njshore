@@ -39,6 +39,8 @@ def unpack(work: Path):
         else: f.write_bytes(d)
     if not have:                                             # a new start: the record that was kept in the repository (record.yml) is newer than the first one
         for f in (S / "record").glob("*") if (S / "record").exists() else []: shutil.copy2(f, work / ("web/data" if f.name == "reports.json" else "cache") / f.name)
+    p, w = S / "press.json", work / "web/data/scan.json"       # what newspapers and towns wrote (links and facts), added to the repository by hand now and then
+    if p.exists() and (not w.exists() or json.loads(p.read_text())["built"] > json.loads(w.read_text()).get("built", "")): shutil.copyfile(p, w)
     mark.write_text(json.dumps({**have, **{k: e["sha"] for k, e in ix.items() if e["fixed"] or not have}})); say(f"stored inputs: {n} of {len(ix)} unpacked"); return not have
 
 
