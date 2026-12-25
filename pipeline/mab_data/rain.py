@@ -336,14 +336,15 @@ def blend(C, now, log=print, st=None):
 
 
 def window(t, x, now):
-    """The storm under way or next: from the first hour of steady rain to the last before 12 drier hours. x: hourly mm, middle of the shore."""
-    x = np.nan_to_num(np.asarray(x, float)); c = np.concatenate([[0], np.cumsum(x)]); n = len(x); six = lambda i, k: c[min(n, i + k)] - c[i]; k0 = int(np.searchsorted(t, now.timestamp() - 1)); a = None
+    """The storm under way or next: from the first hour of steady rain to the last before 12 drier hours. x: hourly mm, middle of the shore. One that
+    has just ended stands for six more hours, unless the next is already in sight."""
+    x = np.nan_to_num(np.asarray(x, float)); c = np.concatenate([[0], np.cumsum(x)]); n = len(x); six = lambda i, k: c[min(n, i + k)] - c[i]; k0 = int(np.searchsorted(t, now.timestamp() - 1)); a = last = None
     for i in range(n):
         if six(i, 6) >= 1.5 and x[i] >= .1 and a is None: a = i
         if a is not None and x[i] >= .1 and six(i + 1, 12) < 1.5:
-            if i >= k0 - 6: return a, i + 1
-            a = None
-    return (a, n) if a is not None else (k0, min(n, k0 + 48))
+            if i >= k0: return a, i + 1
+            last = (a, i + 1) if i >= k0 - 6 else None; a = None
+    return (a, n) if a is not None else last or (k0, min(n, k0 + 48))
 
 
 def fallen(now, days=10, log=print):

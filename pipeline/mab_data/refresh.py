@@ -39,6 +39,8 @@ STORM_SOURCES = [
     ("Storm surge, streets and drains", "Daily rain gauges, for the test of the rain blend and the bay", "NOAA ACIS: CoCoRaHS volunteers, NWS stations", "46 gauges", "https://www.rcc-acis.org/"),
     ("Storm surge, streets and drains", "STOFS-2D-Global and STOFS-3D-Atlantic water levels", "NOAA Office of Coast Survey / NWS", "at the tide gauges, 6-min", "https://registry.opendata.aws/noaa-gestofs/"),
     ("Storm surge, streets and drains", "River stages and flows, National Water Model", "USGS; NOAA Office of Water Prediction", "4 gauges", "https://water.noaa.gov/"),
+    ("Storm surge, streets and drains", "To fit the rivers: hourly rain since 2010 (AORC 1.1) and the land each gauge drains", "NOAA Office of Water Prediction; USGS Network-Linked Data Index", "1 km", "https://registry.opendata.aws/noaa-nws-aorc/"),
+    ("Storm surge, streets and drains", "Rain of the past four months on the land of the rivers (ACIS, NRCC grid)", "NOAA Regional Climate Centers", "5 km, daily", "https://www.rcc-acis.org/"),
     ("Storm surge, streets and drains", "Official flood reports, for the check of the street model", "NOAA NCEI Storm Events Database", "since 2012", "https://www.ncdc.noaa.gov/stormevents/"),
     ("Storm surge, streets and drains", "Fire houses and first aid squads", "USGS National Structures Dataset (The National Map)", "points", "https://www.usgs.gov/programs/national-geospatial-program/national-map"),
     ("Storm surge, streets and drains", "Local storm reports", "NOAA National Weather Service, Mount Holly", "places to about a mile", "https://www.weather.gov/phi/"),
@@ -428,7 +430,7 @@ def main(argv=None):
                 from . import rivers
                 try:
                     import numpy as np
-                    z = np.load(PATHS.cache / "rain_members.npz"); rivers.build(z["t"], z["A"], z["w"], (RJ["storm"]["a"], RJ["storm"]["b"]), dt.datetime.now(dt.timezone.utc), log); ok("rivers")
+                    z = np.load(PATHS.cache / "rain_members.npz"); rivers.build(z["t"], z["A"], z["w"], dt.datetime.now(dt.timezone.utc), log); ok("rivers")
                 except Exception as e:  # noqa: BLE001
                     log("rivers FAILED", repr(e)[:200])
     if todo & {"water", "surf", "surge", "obs", "reports"} and (PATHS.web_data / "surge.json").exists():      # what people reported to the NWS on our shore (reports.py), with the water our gauges had then

@@ -40,7 +40,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (110)
+## Every source (112)
 
 ### Seafloor and land elevation
 
@@ -113,6 +113,8 @@ The page and the programs in this repository have no open licence yet. Until one
 - [Daily rain gauges, for the test of the rain blend and the bay](https://www.rcc-acis.org/): NOAA ACIS: CoCoRaHS volunteers, NWS stations, 46 gauges
 - [STOFS-2D-Global and STOFS-3D-Atlantic water levels](https://registry.opendata.aws/noaa-gestofs/): NOAA Office of Coast Survey / NWS, at the tide gauges, 6-min
 - [River stages and flows, National Water Model](https://water.noaa.gov/): USGS; NOAA Office of Water Prediction, 4 gauges
+- [To fit the rivers: hourly rain since 2010 (AORC 1.1) and the land each gauge drains](https://registry.opendata.aws/noaa-nws-aorc/): NOAA Office of Water Prediction; USGS Network-Linked Data Index, 1 km
+- [Rain of the past four months on the land of the rivers (ACIS, NRCC grid)](https://www.rcc-acis.org/): NOAA Regional Climate Centers, 5 km, daily
 - [Official flood reports, for the check of the street model](https://www.ncdc.noaa.gov/stormevents/): NOAA NCEI Storm Events Database, since 2012
 - [Fire houses and first aid squads](https://www.usgs.gov/programs/national-geospatial-program/national-map): USGS National Structures Dataset (The National Map), points
 - [Local storm reports](https://www.weather.gov/phi/): NOAA National Weather Service, Mount Holly, places to about a mile
