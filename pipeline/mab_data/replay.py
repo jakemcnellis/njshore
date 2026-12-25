@@ -45,6 +45,7 @@ def stretch(region: str = ""):
     if region:
         ROOT, STATIC = PATHS.cache / f"replay_{region}", PATHS.cache / f"surf_{region}"; ROOT.mkdir(parents=True, exist_ok=True)
         for d in ("obs", "tides"):
+            (old[0] / d).mkdir(parents=True, exist_ok=True)          # in a new work folder the first stretch's may not be there yet: a link to nothing would stop the next call
             if not (ROOT / d).exists(): (ROOT / d).symlink_to(old[0] / d)
     try: yield ROOT
     finally: ROOT, STATIC = old
