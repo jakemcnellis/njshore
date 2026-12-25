@@ -1,2 +1,47 @@
-# njshore
-Storm, flood and surf map for the Jersey Shore (experimental)
+# NJ Shore Live
+
+A free storm, flood, surf and radar map of the New Jersey shore, down to the street from Manasquan Inlet to Longport, Atlantic City included.
+
+**Open it: https://jakemcnellis.github.io/njshore/**
+
+> **Experimental. Not for dispatch, navigation, or deciding whether you are safe.** In danger call 911. Never walk or drive into flood water. Official warnings are at [weather.gov/phi](https://www.weather.gov/phi/), closed roads at [511nj.org](https://511nj.org/). This project is not connected with the National Weather Service, NOAA, the State of New Jersey or any town.
+
+## What it shows
+
+| Tab | What is in it |
+|---|---|
+| Storm | Water level at twelve tide gauges for five days, which street blocks it reaches and how deep, storm drains the bay comes up through, rain that cannot drain, ways out by road, fire houses and first aid squads that get cut off, a one-page field briefing with US National Grid positions |
+| Radar | NEXRAD scans as they come in, a forecast of the next 90 minutes, storms in 3-D |
+| Surf | Breaker height, type and distance for 955 streets, checked against satellite passes |
+| Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
+| Shore, Seafloor, Satellite | Dune risk, beach width, sandbars, 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
+
+Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here, every hour (storm) or four times a day (all of it). The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
+
+## How it works
+
+- `site/` is what gets served: one page (`index.html`), the map library, and the data that never change (ground, streets, buildings, photos, past storms). No server and no database.
+- `pipeline/mab_data/` holds the programs that read the open data and work out the forecasts. Python, with a few small C helpers.
+- `pipeline/run.py` runs them and packs the result for the page.
+- `store/` holds what the programs need but do not make: lidar ground, wave transfer tables, the satellite record of sandbars.
+- `.github/workflows/refresh.yml` runs all this on GitHub's machines and publishes the site. No key and no account is used anywhere.
+
+To run it yourself (Linux, Python 3.13, gcc):
+
+```
+pip install -r pipeline/requirements.txt
+python pipeline/run.py full        # about 40 minutes the first time
+python -m http.server -d site 8000
+```
+
+After that, `python pipeline/run.py storm` takes about 6 minutes. A source that does not answer never stops a run: its layer keeps its last data.
+
+## Data and licences
+
+Every source, with what it asks to be said, is in [CREDITS.md](CREDITS.md) and on the site's [credits page](https://jakemcnellis.github.io/njshore/credits.html). The buildings come from OpenStreetMap and Overture Maps (ODbL), and the cut-down copy here is under the same licence. The Met Office layers are CC BY-SA 4.0.
+
+The page and the programs have no open licence yet. Until one is chosen here, all rights in them stay with the owner of this repository.
+
+## Something wrong?
+
+Please open an [issue](../../issues): the street, the time, what you saw and what the map said. Do not post pictures of people, and do not go into flood water for one.

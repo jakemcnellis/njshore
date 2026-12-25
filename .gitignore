@@ -1,0 +1,13 @@
+/work/
+__pycache__/
+*.pyc
+# made by every run (pipeline/run.py), never kept here
+/site/data/live-*.png
+/site/data/models-*.png
+/site/data/radar*-*.png
+/site/data/suite*-*.png
+/site/data/vol*-*.png
+/site/data/eo_*.png
+/site/data/manifest.json
+/site/data/version.json
+/site/data/status.json
