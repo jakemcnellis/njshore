@@ -4,6 +4,8 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 
 **Open it: https://jakemcnellis.github.io/njshore/**
 
+[![The map: flooded street blocks, surf by street, fire houses and first aid squads on Long Beach Island](site/icons/preview.jpg)](https://jakemcnellis.github.io/njshore/)
+
 > **Experimental. Not for dispatch, navigation, or deciding whether you are safe.** In danger call 911. Never walk or drive into flood water. Official warnings are at [weather.gov/phi](https://www.weather.gov/phi/), closed roads at [511nj.org](https://511nj.org/). This project is not connected with the National Weather Service, NOAA, the State of New Jersey or any town.
 
 ## What it shows
@@ -16,7 +18,7 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 | Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
 | Shore, Seafloor, Satellite | Dune risk, beach width, sandbars, 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
 
-Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here, every hour (storm) or four times a day (all of it). The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
+Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here: water levels, rain and streets every hour (every half hour while a flood or storm alert is out for the shore), all of it four times a day. The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
 
 ## How it works
 
@@ -24,7 +26,7 @@ Radar, water gauges and warnings are read by the page itself from NOAA and the N
 - `pipeline/mab_data/` holds the programs that read the open data and work out the forecasts. Python, with a few small C helpers.
 - `pipeline/run.py` runs them and packs the result for the page.
 - `store/` holds what the programs need but do not make: lidar ground, wave transfer tables, the satellite record of sandbars.
-- `.github/workflows/refresh.yml` runs all this on GitHub's machines and publishes the site. No key and no account is used anywhere.
+- `.github/workflows/refresh.yml` runs all this on GitHub's machines and publishes the site; `pipeline/due.py` looks what is due. No key and no account is used anywhere.
 
 To run it yourself (Linux, Python 3.13, gcc):
 
