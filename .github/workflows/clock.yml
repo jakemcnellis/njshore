@@ -1,0 +1,38 @@
+# A second clock, for the days on which GitHub does not start timed runs. It needs one setting that only the owner can make:
+# Settings, Environments, New environment "clock", tick "Wait timer", 30 minutes, save. GitHub then waits without using a machine, knocks at
+# "Refresh" (which does something only when something is due) and starts the next wait. Without that setting this does nothing.
+name: Clock
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:                        # one wait at a time
+  group: clock
+  cancel-in-progress: true
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      at: ${{ steps.t.outputs.at }}
+    steps:
+      - id: t
+        run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  knock:
+    needs: start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: clock
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          AT: ${{ needs.start.outputs.at }}
+        run: |
+          if [ $(( $(date +%s) - AT )) -lt 600 ]; then echo "The environment clock has no wait timer yet, so the chain ends here."; exit 0; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml/dispatches" -f ref=main -f 'inputs[kind]=knock'
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/clock.yml/dispatches" -f ref=main

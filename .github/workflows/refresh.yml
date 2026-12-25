@@ -9,7 +9,7 @@ on:
       kind:
         description: What to make new
         type: choice
-        options: [auto, storm, full, page]
+        options: [knock, auto, storm, full, page]      # knock: only what is due; auto: at least the storm data
         default: storm
   push:
     branches: [main]

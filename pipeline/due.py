@@ -33,7 +33,7 @@ def get(url: str) -> bytes:
 if __name__ == "__main__":
     ev = os.environ.get("EVENT", "schedule"); now = time.time()
     if ev == "push": kind = "page"
-    elif ev == "workflow_dispatch": kind = os.environ.get("ASKED") or "storm"
+    elif ev == "workflow_dispatch" and os.environ.get("ASKED", "knock") != "knock": kind = os.environ["ASKED"]
     else:
         st = json.loads(get(f"{os.environ['SITE_URL']}data/status.json?{int(now)}")); al = [f["properties"]["event"] for f in json.loads(get(f"https://api.weather.gov/alerts/active?zone={ZONES}")).get("features", [])]
         wet = sorted({a for a in al if re.search("flood|storm|tornado|hurricane|tropical|surge", a, re.I)}); kind = due(now, st, bool(wet)); print("# online since", st.get("built"), "; last complete one", st.get("full"), "; alerts", wet or "none")
