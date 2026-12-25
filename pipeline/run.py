@@ -76,8 +76,10 @@ def pack(work: Path, site: Path, env, url, note):
     sc = work / "schedule.json"; sc.write_text(json.dumps(soon(dt.datetime.now(UTC)))); subprocess.run([sys.executable, "-m", "mab_data.packweb", str(work / "web"), str(site)], env={**env, "MAB_SCHEDULE": str(sc)}, check=True)
     f = site / "data/manifest.json"; man = json.loads(f.read_text()); sizes = dict(zip(man["bundles"], man["bsize"])); wrong = [b for b, n in sizes.items() if not (site / b).exists() or (site / b).stat().st_size != n]
     if wrong: raise SystemExit(f"NOT PUBLISHED: bundles missing or cut: {wrong}")
+    man["bundles"] = [b if re.search(r"-[0-9a-f]{8}\.png$", b) else f"{b}?v={hashlib.sha1((site / b).read_bytes()).hexdigest()[:8]}.png" for b in man["bundles"]]      # the still files keep their names: a mark in the address, so that a browser never mixes an old one with a new list
+    full = json.loads((work / "state.json").read_text())["full"] if (work / "state.json").exists() else ""      # when the last complete refresh began: due.py reads it off the site
     man["start"] = first_tab(work / "web/data"); man["code"] = os.environ.get("GITHUB_SHA", "")[:7]; man["id"] = hashlib.sha1(json.dumps([man["built"], man["vf"]]).encode()).hexdigest()[:10]; f.write_text(json.dumps(man, separators=(",", ":"), ensure_ascii=False))
-    (site / "data/version.json").write_text(json.dumps(dict(id=man["id"], built=man["built"]))); (site / "data/status.json").write_text(json.dumps(dict(built=man["built"], full=json.loads((work / "state.json").read_text())["full"], code=man["code"], start=man["start"], trouble=note), indent=1, ensure_ascii=False))
+    (site / "data/version.json").write_text(json.dumps(dict(id=man["id"], built=man["built"]))); (site / "data/status.json").write_text(json.dumps(dict(built=man["built"], full=full, code=man["code"], start=man["start"], trouble=note), indent=1, ensure_ascii=False))
     old = 0                                                  # the bundles of the version before stay one more round, for pages that are open right now
     if url:
         try:

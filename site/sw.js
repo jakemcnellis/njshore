@@ -20,8 +20,8 @@ async function part(r, range) {                      // the page reads big files
   return new Response(b.slice(a, z + 1), { status: 206, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Content-Length': String(z - a + 1), 'Content-Range': `bytes ${a}-${z}/${b.size}` } });
 }
 async function answer(q, u) {
-  const C = await caches.open(KEPT), r = await C.match(u.origin + u.pathname.replace(/\/index\.html$/, '/')), range = q.headers.get('range'); if (!r) return fetch(q);
-  if (/-[0-9a-f]{8}\.png$/.test(u.pathname)) return part(r, range);                                       // its name is its content: the device is quicker
+  const C = await caches.open(KEPT), own = await C.match(u.href.split('#')[0]), r = own || await C.match(u.origin + u.pathname.replace(/\/index\.html$/, '/')), range = q.headers.get('range'); if (!r) return fetch(q);
+  if (own && /(-[0-9a-f]{8}\.png|\.png\?v=[0-9a-f]{8}\.png)$/.test(u.pathname + u.search)) return part(own, range);      // its address is its content: the device is quicker
   let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('slow')), SLOW); });
   try { const n = await Promise.race([fetch(q), late]); if (n.status >= 500) throw new Error('answer ' + n.status); return n; } catch (_) { return part(r, range); } finally { clearTimeout(t); }
 }
