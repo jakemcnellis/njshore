@@ -9,9 +9,9 @@ on:
 permissions:
   actions: write
 
-concurrency:                        # one wait at a time
+concurrency:                        # one wait at a time, however often it is started
   group: clock
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   start:
@@ -35,4 +35,5 @@ jobs:
         run: |
           if [ $(( $(date +%s) - AT )) -lt 600 ]; then echo "The environment clock has no wait timer yet, so the chain ends here."; exit 0; fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml/dispatches" -f ref=main -f 'inputs[kind]=knock'
+          if [ "$(date -u +%u%H)" = 108 ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/record.yml/dispatches" -f ref=main; fi      # the weekly record, Mondays after 8 UTC
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/clock.yml/dispatches" -f ref=main
