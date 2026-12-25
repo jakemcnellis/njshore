@@ -2,16 +2,14 @@
 name: Refresh
 
 on:
-  schedule:
-    - cron: "23 * * * *"            # every hour: gauges, buoys, rain, water levels, streets, rivers, storm reports, radar volumes
-    - cron: "53 * * * *"            # and every half hour while a flood or storm warning is out for the shore
-    - cron: "41 3,9,15,21 * * *"    # four times a day: everything, after the big wave and weather runs are out
+  schedule:                         # GitHub starts timed runs late now and then, so the clock only knocks: pipeline/due.py looks whether something is due
+    - cron: "8,23,38,53 * * * *"    # storm data every hour (every half hour while a flood or storm alert is out), everything four times a day
   workflow_dispatch:
     inputs:
       kind:
         description: What to make new
         type: choice
-        options: [storm, full, page]
+        options: [auto, storm, full, page]
         default: storm
   push:
     branches: [main]
@@ -25,29 +23,33 @@ concurrency:                        # one at a time; of those that wait only the
   cancel-in-progress: false
 
 jobs:
-  look:                             # is a flood or storm warning, watch or advisory out for Monmouth, Ocean or Atlantic County?
-    if: github.event.schedule == '53 * * * *'
+  look:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
     outputs:
-      storm: ${{ steps.alerts.outputs.storm }}
+      kind: ${{ steps.due.outputs.kind }}
     steps:
-      - id: alerts
-        run: |
-          n=$(curl -sf --retry 3 -H "User-Agent: njshore-refresh/1.0" "https://api.weather.gov/alerts/active?zone=NJZ014,NJZ020,NJZ025,NJZ026,NJC001,NJC025,NJC029" | jq '[.features[].properties.event | select(test("flood|storm|tornado|hurricane|tropical|surge"; "i"))] | length' || echo 0)
-          echo "$n on the shore now"; [ "${n:-0}" -gt 0 ] && echo "storm=yes" >> "$GITHUB_OUTPUT" || echo "storm=no" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1            # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: pipeline/due.py
+          sparse-checkout-cone-mode: false
+      - id: due
+        env:
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ inputs.kind }}
+        run: SITE_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" python3 pipeline/due.py
 
   refresh:
     needs: look
-    if: ${{ !cancelled() && (github.event.schedule != '53 * * * *' || needs.look.outputs.storm == 'yes') }}
+    if: needs.look.outputs.kind != 'none'
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     permissions:
       contents: read
       actions: write                # only to throw away old copies of the work folder
     env:
-      KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || github.event_name == 'push' && 'page' || github.event.schedule == '41 3,9,15,21 * * *' && 'full' || 'storm' }}
+      KIND: ${{ needs.look.outputs.kind }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1            # v7.0.1
         with:
