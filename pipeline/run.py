@@ -2,6 +2,7 @@
 
   python pipeline/run.py storm     gauges, buoys, rain, water levels, streets, rivers, storm reports, radar volumes (about 6 minutes on 2 cores)
   python pipeline/run.py full      all of it: the wave and weather models, surf, satellites, sand as well (about 40 minutes)
+  python pipeline/run.py auto      whichever of the two is due (pipeline/due.py)
   python pipeline/run.py page      nothing new, only packs what is there
 
 WORK (default ./work) holds the pipeline's own files. The first time it is filled from store/; after that it carries the forecasts, satellite passes and
@@ -11,12 +12,13 @@ A source that does not answer does not stop a run: its layer keeps its last data
 import argparse, base64, datetime as dt, hashlib, io, json, lzma, os, re, shutil, subprocess, sys, tarfile, time, urllib.request
 from pathlib import Path
 
+import due
+
 ROOT = Path(__file__).resolve().parents[1]; UTC = dt.timezone.utc
 STEPS = {"storm": ["--only", "gauges", "water", "rain", "surge", "reports", "nexrad"], "full": ["--daily"]}
-LIMIT = {"storm": 25 * 60, "full": 85 * 60}
+LIMIT = {"storm": 25 * 60, "full": 95 * 60}
 NEED = ["surge.json", "rain.json", "rivers.json", "breaks.json", "tides.json", "buoys.json", "buoys_lite.json", "waterlevel.json", "eo.json", "reports.json", "erosion.json", "currents.json", "mix.json", "mix.bin", "storm/streets.json", "storm/ponds.json",
         "nx/index.json", "vol/index.json", "mx/index.json", "models/hr.json", "models/nwps.json", "models/gfswave.json", "models/hrrr.json", "models/gfs.json", "models/sst.json"]     # without one of these a tab would stay empty: then nothing is published
-HOURLY, BIG, READY = 23, [3, 9, 15, 21], 12                  # as in the workflow: minute of the hourly run, UTC hours of the full one, minutes until it is online
 
 
 def say(*a): print(dt.datetime.now(UTC).strftime("%H:%M:%S"), *a, flush=True)
@@ -53,7 +55,7 @@ def refresh(kind, work: Path, env):
 
 def soon(now):
     """When the next forecasts will be online: the page shows the next one, and says so when one is late."""
-    h = now.replace(minute=HOURLY, second=0, microsecond=0); L = [h + dt.timedelta(hours=k, minutes=READY) for k in range(-3, 13)]; return [t.strftime("%Y-%m-%dT%H:%M:00Z") for t in L if t > now - dt.timedelta(minutes=1)]
+    return [(now + dt.timedelta(minutes=70 + 60 * k)).strftime("%Y-%m-%dT%H:%M:00Z") for k in range(12)]
 
 
 def first_tab(site_data: Path):
@@ -73,7 +75,7 @@ def pack(work: Path, site: Path, env, url, note):
     f = site / "data/manifest.json"; man = json.loads(f.read_text()); sizes = dict(zip(man["bundles"], man["bsize"])); wrong = [b for b, n in sizes.items() if not (site / b).exists() or (site / b).stat().st_size != n]
     if wrong: raise SystemExit(f"NOT PUBLISHED: bundles missing or cut: {wrong}")
     man["start"] = first_tab(work / "web/data"); man["code"] = os.environ.get("GITHUB_SHA", "")[:7]; man["id"] = hashlib.sha1(json.dumps([man["built"], man["vf"]]).encode()).hexdigest()[:10]; f.write_text(json.dumps(man, separators=(",", ":"), ensure_ascii=False))
-    (site / "data/version.json").write_text(json.dumps(dict(id=man["id"], built=man["built"]))); (site / "data/status.json").write_text(json.dumps(dict(built=man["built"], code=man["code"], start=man["start"], trouble=note), indent=1, ensure_ascii=False))
+    (site / "data/version.json").write_text(json.dumps(dict(id=man["id"], built=man["built"]))); (site / "data/status.json").write_text(json.dumps(dict(built=man["built"], full=json.loads((work / "state.json").read_text())["full"], code=man["code"], start=man["start"], trouble=note), indent=1, ensure_ascii=False))
     old = 0                                                  # the bundles of the version before stay one more round, for pages that are open right now
     if url:
         try:
@@ -97,10 +99,13 @@ def tidy(work: Path):
 
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("kind", choices=["storm", "full", "page"]); a.add_argument("--work", default=str(ROOT / "work")); a.add_argument("--site", default=str(ROOT / "site")); a.add_argument("--url", default=os.environ.get("SITE_URL", "")); a = a.parse_args()
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument("kind", choices=["auto", "storm", "full", "page"]); a.add_argument("--work", default=str(ROOT / "work")); a.add_argument("--site", default=str(ROOT / "site")); a.add_argument("--url", default=os.environ.get("SITE_URL", "")); a = a.parse_args()
     work, site = Path(a.work).resolve(), Path(a.site).resolve(); work.mkdir(parents=True, exist_ok=True); env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT / "pipeline"), *filter(None, [os.environ.get("PYTHONPATH")])]), "PYTHONUNBUFFERED": "1", "MAB_DATA": str(work), "MAB_DEM_DIR": str(work / "dem"), "MAB_PRUNE_DOWNLOADS": "1"}
-    first = unpack(work); kind = a.kind; note = []
+    first = unpack(work); kind = a.kind; note = []; st = work / "state.json"; state = json.loads(st.read_text()) if st.exists() else {"full": "2026-01-01T00:00Z"}
+    if kind == "auto": kind = "full" if due.stamp(state["full"]) < due.slot(time.time()) else "storm"
     if kind != "full" and any(not (work / "web/data" / n).exists() for n in NEED): kind = "full"; say("the work folder is new: a full run first")
+    if kind == "full": state["full"] = dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ")          # written down before it starts: a complete run that fails is not tried again and again while the hourly ones wait
+    st.write_text(json.dumps(state))
     if kind != "page": rc, note = refresh(kind, work, env)
     pack(work, site, env, a.url, note); tidy(work)
     if s := os.environ.get("GITHUB_STEP_SUMMARY"): open(s, "a").write(f"### {kind}\n\n" + ("\n".join(f"- {n}" for n in note) or "Every step worked.") + "\n")

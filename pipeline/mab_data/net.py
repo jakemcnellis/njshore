@@ -25,15 +25,15 @@ def pace(url: str):
     time.sleep(max(0.0, t - time.time()))
 
 
-def get(url: str, timeout: float = 300, headers: dict | None = None, tries: int = 4):
-    """GET with retries. Returns the Response for 200/206, None for 404, raises after repeated failures."""
+def get(url: str, timeout: float = 300, headers: dict | None = None, tries: int = 4, gone: tuple = (404,)):
+    """GET with retries. Returns the Response for 200/206, None for what is not there (404, or the codes in `gone`), raises after repeated failures."""
     last = None
     for attempt in range(tries):
         try:
             pace(url); r = SESSION.get(url, timeout=timeout, headers=headers or {})
             if r.status_code in (200, 206):
                 return r
-            if r.status_code == 404:
+            if r.status_code in gone:
                 return None
             last = f"HTTP {r.status_code}"
             if r.status_code in (302, 403, 429) and url.split("/")[2] in PACE:      # turned away for asking too fast: a real pause, not three seconds
@@ -47,7 +47,7 @@ def get(url: str, timeout: float = 300, headers: dict | None = None, tries: int 
 def listing(url: str) -> list[str]:
     """Hrefs of an Apache directory listing (NOMADS)."""
     try:
-        r = get(url, 60)
+        r = get(url, 60, gone=(403, 404))              # NOMADS answers 403 for a folder that is not there yet; it answers 302 to whoever asks too fast
     except RuntimeError:
         return []
     return re.findall(r'href="([^"?/][^"?]*)"', r.text) if r is not None else []
