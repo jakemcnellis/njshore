@@ -1,0 +1,103 @@
+{
+ "cache/eo_dem14_north.npy": {
+  "parts": [
+   "cache__eo_dem14_north.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 22020224,
+  "sha": "4020bb8162b2aca0"
+ },
+ "cache/eo_dem14_south1.npy": {
+  "parts": [
+   "cache__eo_dem14_south1.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 30670976,
+  "sha": "76b546c1448054b1"
+ },
+ "cache/eo_dem14_south2.npy": {
+  "parts": [
+   "cache__eo_dem14_south2.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 60555392,
+  "sha": "d9ac7747f1ebb16b"
+ },
+ "cache/eo_freq13.npy": {
+  "parts": [
+   "cache__eo_freq13.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": false,
+  "size": 23593088,
+  "sha": "f2ad61bced1521ff"
+ },
+ "cache/eo_freq13_north.npy": {
+  "parts": [
+   "cache__eo_freq13_north.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": false,
+  "size": 5505152,
+  "sha": "ab28e007d63d7249"
+ },
+ "cache/eo_freq13_south1.npy": {
+  "parts": [
+   "cache__eo_freq13_south1.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": false,
+  "size": 7667840,
+  "sha": "71aacdbbf36e5109"
+ },
+ "cache/eo_freq13_south2.npy": {
+  "parts": [
+   "cache__eo_freq13_south2.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": false,
+  "size": 15138944,
+  "sha": "f1bafebbf64ab3d0"
+ },
+ "cache/focus_z14_land.npy": {
+  "parts": [
+   "cache__focus_z14_land.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 188743808,
+  "sha": "be7425f479800db2"
+ },
+ "cache/focus_z14_mosaic.npy": {
+  "parts": [
+   "cache__focus_z14_mosaic.npy.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 188743808,
+  "sha": "7f8a5a1ce406332d"
+ },
+ "fixed.tar": {
+  "parts": [
+   "fixed.tar.xz"
+  ],
+  "enc": "tar",
+  "fixed": true,
+  "size": 66775040,
+  "files": 50,
+  "sha": "28d4b563c64b508a"
+ },
+ "start.tar": {
+  "parts": [
+   "start.tar.xz"
+  ],
+  "enc": "tar",
+  "fixed": false,
+  "size": 56606720,
+  "files": 188,
+  "sha": "5f50d6583b71824d"
+ }
+}
