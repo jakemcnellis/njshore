@@ -198,10 +198,40 @@ def talk(L, n):
     now = [a for a, _ in L if a <= 6]; ago = -now[-1] if now and now[-1] < 0 else None; return ago, next((a for a, _ in L if a > 6), n)
 
 
+LEADS = (6, 12, 24, 48, 72, 96)                                               # hours ahead at which every run is judged
+
+
+def keep(out, seen, now, log=print, days=120):
+    """Every run (at most one in three hours) kept next to what the rivers did afterwards, cache/rivers_log.json.gz, and the score since the
+    record began: how far off the middle line was so many hours ahead, how far off "it stays as it is" would have been, and how often the
+    reading lay in the 8-in-10 band; once for all hours and once for those in which the river had moved by half a foot or more."""
+    import gzip
+    f = PATHS.cache / "rivers_log.json.gz"; K = json.load(gzip.open(f, "rt")) if f.exists() else dict(runs=[], obs={}); n = now.timestamp()
+    for i, o in seen.items(): K["obs"].setdefault(i, {}).update({str(h): y for h, y in o.items()})
+    if not K["runs"] or n - K["runs"][-1]["at"] > 3 * H - 600:
+        r = {}
+        for e in out:
+            g = e["f"]; j = [int((e["read"] // H * H + x * H - g["t0"]) // g["dt"]) for x in LEADS]
+            r[e["id"]] = dict(read=e["read"], now=e["now"], top=e["top"], f=[[g[k][q] for k in ("lo", "mid", "hi")] if 0 <= q < len(g["mid"]) else None for q in j], crest=e["crest"] if e["on"] else None, up=e["up"], next=e["next"] and [e["next"][k] for k in ("lo", "mid", "hi", "t", "p")], nws=e["nws"], nwm=e["nwm"] and e["nwm"]["crest"])
+        K["runs"].append(dict(at=int(n), r=r))
+    K["runs"] = [r for r in K["runs"] if n - r["at"] < days * 24 * H]; K["obs"] = {i: {h: y for h, y in o.items() if n - int(h) * H < (days + 6) * 24 * H} for i, o in K["obs"].items()}
+    with gzip.open(f, "wt") as g: json.dump(K, g, separators=(",", ":"))
+    E = {}
+    for r in K["runs"]:
+        for i, q in r["r"].items():
+            for j, x in enumerate(LEADS):
+                y = K["obs"].get(i, {}).get(str(int(q["read"] // H) + x)); z = q["f"][j]
+                if y is None or z is None or int(q["read"] // H) + x >= n // H: continue              # the hour has to be over
+                for k in ("all", "moved") if abs(y - q["now"]) >= .5 else ("all",): E.setdefault((k, j), []).append((abs(z[1] - y), abs(q["now"] - y), z[0] - .05 <= y <= z[2] + .05))
+    g = lambda k, m, d: [None if len(E.get((k, j), [])) < 12 else round(float(np.mean([e[m] for e in E[(k, j)]])), d) for j in range(len(LEADS))]
+    s = dict(since=K["runs"][0]["at"], runs=len(K["runs"]), leads=list(LEADS), **{k: dict(n=[len(E.get((k, j), [])) for j in range(len(LEADS))], miss=g(k, 0, 2), still=g(k, 1, 2), band=g(k, 2, 2)) for k in ("all", "moved")})
+    log("rivers on record since", dt.datetime.fromtimestamp(s["since"], UTC).strftime("%b %d"), s["runs"], "runs; ft off by hours ahead", LEADS, "all", s["all"], "moved", s["moved"]); return s
+
+
 def build(t, A, w, now, log=print):
     """t: hour marks (the start of each hour); A: rain members (members, hours, places) in inches, measured up to now; w: their weights. Writes web/data/rivers.json."""
     from .rain import AT, BACK
-    S = json.loads(STATIC.read_text()); out = []; names = [a[0] for a in AT]; W3 = {k: np.array([S[k]["at"].get(a, 0.) for a in names]) for k in R}; n1 = int(t[BACK]); at = lambda x: (lambda i: {k: float(A[0, i] @ W3[k]) * 25.4 for k in R} if 0 <= i < BACK else None)(int(round((x - H - t[0]) / H)))
+    S = json.loads(STATIC.read_text()); out = []; hrs = {}; names = [a[0] for a in AT]; W3 = {k: np.array([S[k]["at"].get(a, 0.) for a in names]) for k in R}; n1 = int(t[BACK]); at = lambda x: (lambda i: {k: float(A[0, i] @ W3[k]) * 25.4 for k in R} if 0 <= i < BACK else None)(int(round((x - H - t[0]) / H)))
     past = rain_so_far(S, dt.datetime.fromtimestamp(n1, UTC), at, log); lab = n1 - H * np.arange(SPIN)[::-1]; fut = n1 + H * np.arange(1, A.shape[1] - BACK + 25); E = dry_air(np.r_[lab, fut]); mem = {k: np.concatenate([(A[:, BACK:] @ W3[k]).T * 25.4, np.zeros((24, len(A)))]) for k in R}                                 # a day without rain at the end, for the crests of the last hours
     j = get("https://waterservices.usgs.gov/nwis/iv/?format=json&parameterCd=00060,00065&siteStatus=all&period=P5D&sites=" + ",".join(v["usgs"] for v in R.values()), 90, tries=3).json(); D = {}
     for s in j["value"]["timeSeries"]:
@@ -229,7 +259,12 @@ def build(t, A, w, now, log=print):
         except Exception: pass                                                     # noqa: BLE001 - only issued while a river floods
         got = float(past[k][-ago:].sum()) / 25.4 if ago else 0.; rest = float((mem[k][:max(cut - (SPIN - T), 0)].sum(0) * w).sum() / w.sum()) / 25.4; n = min(len(Z), 109); r1 = lambda a: [round(float(x), 2) for x in a[:n]]; hh = {}
         for x, y in h: hh[int(x // H)] = [int(x), y]
+        B = {}
+        for x, y in h: B.setdefault(int(x // H), []).append(y)
+        hrs[v["lid"]] = {x: round(float(np.mean(y)), 2) for x, y in B.items()}
         e = dict(id=v["lid"], name=v["name"], at=v["at"], lon=v["lon"], lat=v["lat"], km2=round(f["km2"]), st=list(v["st"]), now=round(hn, 2), read=int(h[-1][0]), tr=round(hn - (b3[-1] if b3 else hn), 2), top=[round(top[0], 2), int(top[1])], up=round(100 * float(ww[more].sum())),
                  mid=round(float(cr[1]), 1), lo=round(float(cr[0]), 1), hi=round(float(cr[2]), 1), p=P, when=int(ct[1]), crest=dict(lo=round(float(cr[0]), 2), mid=round(float(cr[1]), 2), hi=round(float(cr[2]), 2), t=[int(x) for x in ct]), on=int(ago is not None), dry=dry, next=nxt, rain=round(got + rest, 1), nwm=N, nws=nws, miss=f["miss"], last=[hh[x] for x in sorted(hh)][-100:], f=dict(t0=t1, dt=H, lo=r1(lo), mid=r1(mid), hi=r1(up))); out.append(e)
         say = lambda x: dt.datetime.fromtimestamp(x, UTC).strftime("%a %d %H:%MZ"); log(f"river {v['name']} at {v['at']}: now {e['now']} ft ({e['tr']:+.2f} in 3 h), highest {e['top'][0]} {say(top[1])}, chance of more {e['up']} %; crest {e['mid']} ({e['lo']} to {e['hi']}) {say(ct[1])}; stages {v['st']}, chances {P} %; under {fl} ft {[say(x) for x in dry] if dry else None}; next {nxt and [nxt['lo'], nxt['mid'], nxt['hi'], say(nxt['t'][1]), nxt['p']]}; put right x {np.round(L, 2).tolist()}; National Water Model {N and N['crest']}, NWS {nws}")
-    (PATHS.web_data / "rivers.json").write_text(json.dumps(dict(built=int(now.timestamp()), rivers=out), separators=(",", ":"))); return out
+    try: sc = keep(out, hrs, now, log)
+    except Exception as x: sc = None; log("the river record was not kept:", repr(x)[:160])                                        # noqa: BLE001 - the forecast stands without it
+    (PATHS.web_data / "rivers.json").write_text(json.dumps(dict(built=int(now.timestamp()), rivers=out, score=sc), separators=(",", ":"))); return out
