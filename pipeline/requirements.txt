@@ -1,0 +1,17 @@
+# what the refresh needs; exact versions, as tested
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+requests==2.34.2
+rasterio==1.5.2
+affine==3.0.1
+pyproj==3.8.0
+shapely==2.2.0
+scikit-image==0.26.0
+scikit-learn==1.9.1
+opencv-python-headless==5.0.0.93
+eccodes==2.50.1
+xarray==2026.12.0
+netCDF4==1.7.5.1
+pystac-client==0.9.1
+pillow==13.0.0

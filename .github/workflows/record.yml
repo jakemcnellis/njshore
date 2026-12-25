@@ -1,0 +1,29 @@
+# Once a week the small files that say how right the forecasts were go into the repository, so that they outlive the work folder.
+name: Keep the record
+
+on:
+  schedule:
+    - cron: "52 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1            # v7.0.1
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9       # v6.1.0
+        with:
+          path: work
+          key: work-none
+          restore-keys: work-
+      - run: |
+          mkdir -p store/record
+          for f in cache/rain_log.json cache/surge_runs.json.gz cache/lsr_seen.json web/data/reports.json; do [ -f "work/$f" ] && cp "work/$f" store/record/; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/record
+          git diff --cached --quiet || (git commit -q -m "Record of the forecasts, $(date -u +%F)" && git push)

@@ -1,0 +1,105 @@
+# Makes the forecasts new and publishes the site. Runs on GitHub's own free machines; nothing here needs a key or an account.
+name: Refresh
+
+on:
+  schedule:
+    - cron: "23 * * * *"            # every hour: gauges, buoys, rain, water levels, streets, rivers, storm reports, radar volumes
+    - cron: "53 * * * *"            # and every half hour while a flood or storm warning is out for the shore
+    - cron: "41 3,9,15,21 * * *"    # four times a day: everything, after the big wave and weather runs are out
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: What to make new
+        type: choice
+        options: [storm, full, page]
+        default: storm
+  push:
+    branches: [main]
+    paths: ["site/**", "pipeline/**", "store/*", ".github/workflows/refresh.yml"]
+
+permissions:
+  contents: read
+
+concurrency:                        # one at a time; of those that wait only the newest stays
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  look:                             # is a flood or storm warning, watch or advisory out for Monmouth, Ocean or Atlantic County?
+    if: github.event.schedule == '53 * * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      storm: ${{ steps.alerts.outputs.storm }}
+    steps:
+      - id: alerts
+        run: |
+          n=$(curl -sf --retry 3 -H "User-Agent: njshore-refresh/1.0" "https://api.weather.gov/alerts/active?zone=NJZ014,NJZ020,NJZ025,NJZ026,NJC001,NJC025,NJC029" | jq '[.features[].properties.event | select(test("flood|storm|tornado|hurricane|tropical|surge"; "i"))] | length' || echo 0)
+          echo "$n on the shore now"; [ "${n:-0}" -gt 0 ] && echo "storm=yes" >> "$GITHUB_OUTPUT" || echo "storm=no" >> "$GITHUB_OUTPUT"
+
+  refresh:
+    needs: look
+    if: ${{ !cancelled() && (github.event.schedule != '53 * * * *' || needs.look.outputs.storm == 'yes') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    permissions:
+      contents: read
+      actions: write                # only to throw away old copies of the work folder
+    env:
+      KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || github.event_name == 'push' && 'page' || github.event.schedule == '41 3,9,15,21 * * *' && 'full' || 'storm' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1            # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0        # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install --disable-pip-version-check -q -r pipeline/requirements.txt
+      - name: Bring the work folder of the run before
+        id: work
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9       # v6.1.0
+        with:
+          path: work
+          key: work-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: work-
+      - name: The very first time, a work folder from the branch "start", if there is one
+        if: steps.work.outputs.cache-matched-key == ''
+        run: |
+          if git fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" start 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/start" && git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/start" && cat "$RUNNER_TEMP"/start/work.tar.xz.* | tar -xJ && ls work
+          fi
+      - name: Refresh and pack (${{ env.KIND }})
+        run: SITE_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" python pipeline/run.py "$KIND"
+      - name: Keep the work folder for the next run
+        if: always() && hashFiles('work/store.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9          # v6.1.0
+        with:
+          path: work
+          key: work-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Throw away older work folders
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh cache list --repo "$GITHUB_REPOSITORY" --key work- --sort created_at --order desc --limit 50 --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf   # v5.0.1
+        with:
+          path: site
+          retention-days: 1
+
+  publish:
+    needs: refresh
+    if: ${{ !cancelled() && needs.refresh.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.put.outputs.page_url }}
+    steps:
+      - id: put
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346            # v5.0.1
