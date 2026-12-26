@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NJ Shore Live: storm, flood, surf and radar map</title>
 <meta name="description" content="Free map of the New Jersey shore: which streets flood and when, live radar with the next 90 minutes, surf street by street, waves, tides, rivers and 20 weather models. Manasquan Inlet to Longport. No account. Experimental: not for dispatch or navigation.">
-<meta property="og:type" content="website"><meta property="og:site_name" content="NJ Shore Live"><meta property="og:url" content="https://jakemcnellis.github.io/njshore/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NJ Shore Live"><meta property="og:url" content="https://jakemcnellis.github.io/njshore-git/">
 <meta property="og:title" content="NJ Shore Live: storm, flood, surf and radar map">
 <meta property="og:description" content="Which streets flood and when, live radar with the next 90 minutes, surf street by street. Manasquan Inlet to Longport. Free, no account. Experimental: in danger call 911.">
-<meta property="og:image" content="https://jakemcnellis.github.io/njshore/icons/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://jakemcnellis.github.io/njshore/"><meta name="theme-color" content="#030b1a"><meta name="color-scheme" content="dark">
+<meta property="og:image" content="https://jakemcnellis.github.io/njshore-git/icons/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jakemcnellis.github.io/njshore-git/"><meta name="theme-color" content="#030b1a"><meta name="color-scheme" content="dark">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="app.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NJ Shore"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -106,7 +106,25 @@ label.chip{display:inline-flex;align-items:center}
   </div>
   <div class="glass menu" id="placeMenu" hidden><div class="row" id="nav" aria-label="Go to"></div></div>
   <div class="stale" id="stale" hidden role="status"></div><div class="stale njs1" id="njs1" hidden role="status"></div>
+  <button class="warnbar" id="warnbar" hidden></button>
 </header>
+<div id="warn" hidden></div>
+<style>
+.warnbar{pointer-events:auto;display:flex;align-items:center;gap:10px;text-align:left;width:100%;max-width:520px;margin:0;padding:8px 12px;border-radius:16px;border:1px solid var(--w,#ff8a2b);background:rgba(28,14,10,.92);color:#fff;font:inherit;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+.warnbar[hidden]{display:none}.warnbar i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--w);color:#160a05;font:800 17px/28px -apple-system,system-ui,sans-serif;text-align:center;font-style:normal}
+.warnbar span{display:grid;min-width:0;flex:1}.warnbar b{font-size:13.5px;line-height:1.3}.warnbar small{font-size:12px;color:rgba(255,255,255,.78)}.warnbar u{flex:none;text-decoration:none;font-weight:700;font-size:12.5px;color:var(--w)}
+@media (min-width:760px){#warnbar{margin-left:404px;width:auto;min-width:340px;max-width:min(520px,max(340px,calc(100vw - 970px)))}}
+#warn{position:fixed;inset:0;z-index:60;background:rgba(1,6,14,.62);display:flex;align-items:flex-end;justify-content:center}#warn[hidden]{display:none}
+.wnc{position:relative;width:100%;max-width:560px;max-height:calc(100% - 24px - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#0b1526;color:#eef5ff;border:1px solid rgba(255,255,255,.16);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));font-size:13.5px;line-height:1.45}
+@media (min-width:760px){#warn{align-items:center}.wnc{border-radius:22px;max-height:88vh}}
+.wnh{border-left:5px solid var(--w);padding-left:12px;margin:0 44px 10px 0}.wnh h3{margin:4px 0 2px;font-size:19px;line-height:1.22}.wnh small{color:#9fb3cc;font-size:12px}.wnc .tag{background:var(--w);color:#160a05}
+.wnk{margin:0 0 8px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.07)}
+.wnl{margin:4px 0 8px;padding-left:18px}.wnl li{margin:3px 0}
+.wnz{margin:8px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border-left:4px solid var(--w)}.wnz>b{display:block;font-size:15px;margin:5px 0 2px}.wnz p{margin:0;color:#c9d8ec;font-size:12.8px}.wnz details{margin-top:6px}.wnz summary{font-size:12px;color:#8fd3ff;cursor:pointer}.wnz details p{margin-top:4px}
+.wnc h4{margin:14px 0 4px;font-size:14px}.wnc table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.wnc th{text-align:left;color:#9fb3cc;font-weight:600;padding:3px 4px}.wnc td{padding:3px 4px;border-top:1px solid rgba(255,255,255,.08)}
+.wnn{margin:6px 0 0;font-size:11.5px;color:#9fb3cc}.wnb{display:flex;gap:8px;margin-top:12px}.wnb .pill{flex:1;min-height:44px;color:inherit}
+</style>
+
 <nav class="glass tabs" id="modes" role="tablist" aria-label="Mode"><button data-m="radar"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12l6.2-6.2"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></i>Radar</button><button data-m="models"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 8l9 4.8L21 8l-9-4.8Z"/><path d="M3.6 12.2 12 16.7l8.4-4.5"/><path d="M3.6 16.3 12 20.8l8.4-4.5"/></svg></i>Models</button><button data-m="waves"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5c2.4 0 2.4 2 4.8 2s2.4-2 4.7-2 2.4 2 4.7 2 2.4-2 4.8-2"/><path d="M2.5 14.5c2.4 0 2.4 2 4.8 2s2.4-2 4.7-2 2.4 2 4.7 2 2.4-2 4.8-2"/></svg></i>Waves</button><button data-m="surf"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5h19"/><path d="M3.5 19.3C5.2 10.6 10 5 16.2 5c3 0 5.1 1.9 5.1 4.4 0 2.1-1.5 3.7-3.5 3.7-1.7 0-2.9-1.1-2.9-2.6"/></svg></i>Surf</button><button data-m="3d"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4l8-4.6Z"/><path d="M4.2 7.5 12 12l7.8-4.5"/><path d="M12 12v9"/></svg></i>3-D</button><button data-m="storm"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 15.2A4.6 4.6 0 0 1 7.5 6 6.1 6.1 0 0 1 19 8.4a3.5 3.5 0 0 1-.9 6.8"/><path d="M13 10.8 10 16h4.2l-3 5.2"/></svg></i>Storm</button><button data-m="wind"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10.8a2.9 2.9 0 1 0-2.8-3.7"/><path d="M3 13h15.2a2.9 2.9 0 1 1-2.8 3.7"/><path d="M3 17h7a2.3 2.3 0 1 1-2.2 3"/></svg></i>Wind</button><button data-m="temp"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 14V5.3a2.6 2.6 0 0 1 5.2 0V14a4.6 4.6 0 1 1-5.2 0Z"/><path d="M12.4 9.5v7.3"/></svg></i>Water °F</button><button data-m="shore"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 3c-3.4 3.2.8 5.4-1.6 9.2S15 17.6 12.8 21"/><path d="M4 6.5h4.2"/><path d="M3.4 12h4.4"/><path d="M4 17.5h4"/><path d="M17.4 8.2c1 .9 2.2.9 3.2 0"/><path d="M16.6 14c1 .9 2.2.9 3.2 0"/></svg></i>Shore</button><button data-m="seafloor"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 19.2 8 9.6l3.3 5.2 3.6-7.6 6.3 12Z"/><path d="M3 5.2c1.5 0 1.5 1.2 3 1.2s1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2"/></svg></i>Seafloor</button><button data-m="sat"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 8.2l3.4 3.4-3 3-3.4-3.4 3-3Z"/><path d="M9.6 5.4 6.8 8.2 4 5.4l2.8-2.8 2.8 2.8Z"/><path d="M21 16.8l-2.8 2.8-2.8-2.8L18.2 14l2.8 2.8Z"/><path d="M8.2 6.8l2.8 2.8"/><path d="M14.2 13l2.6 2.4"/><path d="M4.2 14.2a6.4 6.4 0 0 0 6 6"/><path d="M4.4 17.6a3 3 0 0 0 2.4 2.4"/></svg></i>Satellite</button></nav>
 
 <style>
@@ -353,7 +371,7 @@ input[type=range].fut::-webkit-slider-runnable-track{background:linear-gradient(
   <div class="grp">Whose data it is</div>
   <p>Mostly public data of NOAA, the National Weather Service, USGS, the U.S. Army Corps of Engineers and the State of New Jersey. Buildings: © OpenStreetMap contributors and Overture Maps Foundation (ODbL). <button class="lk" id="abSr">Every source, with its terms and age</button> · <a href="credits.html">Credits and licences</a></p>
   <div class="grp">Something wrong?</div>
-  <p><a href="https://github.com/jakemcnellis/njshore/issues" rel="noopener">Tell us on GitHub</a>. The programs and the data behind the map are in <a href="https://github.com/jakemcnellis/njshore" rel="noopener">the same place</a>.</p>
+  <p><a href="https://github.com/jakemcnellis/njshore-git/issues" rel="noopener">Tell us on GitHub</a>. The programs and the data behind the map are in <a href="https://github.com/jakemcnellis/njshore-git" rel="noopener">the same place</a>.</p>
   <p class="note" id="abVer"></p>
 </section>
 <section class="glass sheet" id="sheet" hidden role="dialog" aria-label="Data sources">
@@ -6982,6 +7000,45 @@ function set3D(on) {
 const NAV = [['Whole Bight', [[-76, 35], [-69, 42]]], ['New Jersey', [[-75.3, 38.85], [-73.7, 40.55]]], ['Seaside–LBI', [[-74.32, 39.5], [-73.98, 40.12]]], ['Atlantic City', [[-74.555, 39.295], [-74.325, 39.435]]], ['Barnegat Inlet', [[-74.16, 39.73], [-74.05, 39.8]]],
   ['Hudson Canyon', [[-72.9, 38.9], [-71.5, 39.85]]], ['Outer Banks', [[-75.95, 35.15], [-75.3, 36.6]]], ['NYC Bight', [[-74.3, 40.2], [-73.3, 40.7]]]];
 
+// ================= the storm warning (data/threat.json, made by threat.py): a button at the top, a sheet that opens once when something new is in it =================
+const WN = { d: null };
+const WNC = ['#62e3b4', '#ffd54a', '#ff8a2b', '#ff3d6e'], WNW = ['none', 'Elevated', 'High', 'Severe'];
+const wnT = (t, o) => new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: 'America/New_York' }, o)).format(new Date(t * 1000));
+const wnAt = t => `${wnT(t, { weekday: 'short' })} ${wnT(t, { hour: 'numeric' })}`;
+const wnLive = d => d && d.on && Date.now() / 1000 < d.b + 8 * 3600;
+function wnKey(d) { return d.rev + ':' + d.level; }
+async function wnLoad() {
+  let d = null; try { d = await fetchJSON('data/threat.json'); } catch (e) { return; }
+  WN.d = d; const b = $('#warnbar'); if (!b) return;
+  if (!wnLive(d)) { b.hidden = true; return; }
+  b.hidden = false; b.style.setProperty('--w', WNC[d.level]);
+  b.innerHTML = `<i aria-hidden="true">!</i><span><b>${esc(d.title)}</b><small>${esc(WNW[d.level])} · ${d.hazards.filter(h => h.level >= 2).map(h => ({ coast: 'coastal flooding', rain: 'heavy rain', wind: 'wind', surf: 'big surf' })[h.k]).join(', ') || 'see what is coming'}</small></span><u>Open</u>`;
+  b.onclick = () => wnOpen();
+  let seen = ''; try { seen = localStorage.getItem('mabWarn') || ''; } catch (e) {}
+  if (d.level >= 2 && seen !== wnKey(d)) wnOpen();
+}
+function wnClose() { $('#warn').hidden = true; try { if (WN.d) localStorage.setItem('mabWarn', wnKey(WN.d)); } catch (e) {} }
+function wnOpen() {
+  const d = WN.d, el = $('#warn'); if (!d || !el) return;
+  const old = Date.now() / 1000 - d.built > 9 * 3600, land = d.alerts.filter(a => !a.sea), sea = d.alerts.filter(a => a.sea);
+  const al = a => `<li><b>${esc(a.e)}</b>${a.on ? ' from ' + esc(wnAt(Date.parse(a.on) / 1000)) : ''}${a.off ? ' to ' + esc(wnAt(Date.parse(a.off) / 1000)) : ''}${a.sea ? ' (offshore waters)' : ''}</li>`;
+  const G = d.gauges.slice().sort((a, b) => b.s - a.s || b.s_hi - a.s_hi || (b.ft_hi - b.minor) - (a.ft_hi - a.minor));
+  const ft = v => v == null ? '' : v.toFixed(1), col = s => s ? `style="color:${WNC[Math.min(3, s)]}"` : '';
+  const oc = d.tides.filter(q => q.id === 'ACYN4' && q.t > d.a - 6 * 3600 && q.t < d.b + 18 * 3600).map(q => wnAt(q.t));
+  el.innerHTML = `<div class="wnc" role="dialog" aria-modal="true" aria-label="Storm warning">
+    <button class="x" id="wnx" aria-label="Close">×</button>
+    <div class="wnh" style="--w:${WNC[d.level]}"><span class="tag">${esc(WNW[d.level])}</span><h3>${esc(d.title)}</h3><small>Updated ${esc(wnAt(d.built))}, ${esc(wnT(d.built, { month: 'short', day: 'numeric' }))}${old ? ' · old: newer forecasts exist' : ''}</small></div>
+    ${d.nws && d.nws.key ? `<p class="wnk"><b>NWS Mount Holly</b> (${esc(wnAt(d.nws.t))}): ${esc(d.nws.key)}</p>` : ''}
+    <ul class="wnl">${land.map(al).join('')}${sea.map(al).join('')}${!d.alerts_read ? '<li>NWS alerts could not be read on the last run.</li>' : !land.length ? '<li>No NWS flood, wind or coastal flood watch for the shore yet.</li>' : ''}</ul>
+    ${d.hazards.map(h => `<div class="wnz" style="--w:${WNC[h.level]}"><span class="tag">${esc(h.name)} · ${esc(WNW[h.level])}</span><b>${esc(h.head)}</b><p>${esc(h.text)}</p>${h.nws_words ? `<details><summary>What NWS wrote</summary><p>${esc(h.nws_words)}</p></details>` : ''}</div>`).join('')}
+    ${G.length ? `<h4>Highest water, by gauge</h4><table><thead><tr><th>Gauge</th><th>When</th><th>Likely</th><th>High end</th><th>Floods at</th></tr></thead><tbody>${G.map(q => `<tr><td>${esc(q.n.replace('Atlantic City, ', 'AC ').replace('Atlantic City', 'AC'))}</td><td>${esc(wnAt(q.t))}</td><td ${col(q.s)}>${ft(q.ft)}</td><td ${col(q.s_hi)}>${ft(q.ft_hi)}</td><td>${ft(q.minor)}</td></tr>`).join('')}</tbody></table><p class="wnn">Feet on each gauge's own scale. Likely and high end are this app's forecast, experimental.${oc.length ? ' Ocean high tides at Atlantic City about ' + esc(oc.join(', ')) + '; back bays come later.' : ''}</p>` : ''}
+    <h4>What to do</h4><ul class="wnl">${d.todo.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+    <div class="wnb"><button class="pill" id="wnmap">Which streets flood</button><button class="pill" id="wnok">Close</button></div>
+  </div>`;
+  el.hidden = false; el.querySelector('.wnc').scrollTop = 0;
+  $('#wnx').onclick = $('#wnok').onclick = wnClose; el.onclick = e => { if (e.target === el) wnClose(); };
+  $('#wnmap').onclick = () => { wnClose(); const t = document.querySelector('#modes [data-m=storm]'); if (t) t.click(); };
+}
 // ================= boot =================
 let pBreaks = null, pModels, pBuoys, pTides;
 function ensureBreaks() { if (!pBreaks) pBreaks = (async () => { for (let i = 0; i < 4; i++) { const d = await J('breaks'); if (d) { d.meta.tt = d.meta.times.map(tms); DATA.breaks = d; whenLayers(addBreaks); return d; } await new Promise(r => setTimeout(r, 900 * (i + 1))); } pBreaks = null; return null; })(); return pBreaks; }
@@ -7001,7 +7058,7 @@ async function buoyFull(b) {
 }
 async function boot() {
   try { MAN = await (await fetch('data/manifest.json', { cache: 'no-cache' })).json(); for (const [k, v] of Object.entries(MAN.vf || {})) VF.set(k, [MAN.bundles[v[0]], v[1], v[2], v[3]]); (MAN.bundles || []).forEach((b, i) => VSZ.set(b, MAN.bsize[i])); } catch (e) { $('#status').innerHTML = 'Could not load data manifest.'; return; }
-  pModels = loadModels(); loadOceanMask(); loadEO(); pBuoys = J(MAN.files.buoys_lite ? 'buoys_lite' : 'buoys'); pTides = J('tides');
+  pModels = loadModels(); loadOceanMask(); loadEO(); wnLoad(); pBuoys = J(MAN.files.buoys_lite ? 'buoys_lite' : 'buoys'); pTides = J('tides');
   const di = await fetchJSON('dem/index.json'); MAN.dem = di; DEM.bin = !!di.img;
   DEM.tiles = di.tiles; DEM.names = di.packs; for (const k in di.tiles) DEM.avail.set(k, 1);
   // 256-px elevation tiles on phones (a quarter of the requests); 128-px on large high-DPI screens for the sharpest relief

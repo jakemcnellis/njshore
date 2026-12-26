@@ -455,6 +455,12 @@ def main(argv=None):
             sky.build(log); ok("sky")
         except Exception as e:  # noqa: BLE001 - the last forecast stays
             log("clouds not read:", repr(e)[:200])
+    if todo & {"surf", "surge", "obs", "reports", "suite"} and (PATHS.web_data / "surge.json").exists():      # the storm warning that shows first when the app opens (threat.py)
+        from . import threat
+        try:
+            threat.build(log); ok("threat")
+        except Exception as e:  # noqa: BLE001 - the last one stays, with its own time on it
+            log("storm warning FAILED", repr(e)[:200])
     if todo & {"shoreline", "bars", "sand"} and (PATHS.web_data / "sat_shorelines.json").exists():      # sand watch (weekly.py): 10/30/90-day changes with their error
         from . import weekly
         try:
