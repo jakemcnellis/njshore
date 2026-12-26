@@ -28,6 +28,7 @@ LEVELS = dict(gust=(35, 45, 58), rain=(1.0, 1.75, 3.0), surf=(8, 11, 16))       
 SHORE = re.compile(r"Ocean|Monmouth|Atlantic|Cape May", re.I)
 KIND = re.compile(r"Coastal Flood|Flood Watch|Flash Flood|High Wind|Wind Advisory|Storm (Watch|Warning)|Gale|Hurricane|Tropical|Winter Storm|Blizzard", re.I)
 OCEAN_G, BAY_G = "ACYN4", ("SBTN4", "MTLN4", "BASN4")
+WHERE = ("Ocean County", "Atlantic City area", "Monmouth County", "Cape May County")        # the app's shore first
 
 
 def _lv(k, v):
@@ -62,11 +63,24 @@ def nws_alerts(log):
                 p = f["properties"]; marine = q.startswith("zone")
                 if not KIND.search(p["event"]) or not (marine or SHORE.search(p.get("areaDesc") or "")): continue
                 e = dict(e=p["event"], on=p.get("onset") or p.get("effective"), off=p.get("ends") or p.get("expires"), sea=marine)
-                if e not in L: L.append(e)
+                where = None if marine else _where(p.get("areaDesc") or "")
+                old = next((x for x in L if all(x[k] == e[k] for k in e)), None)
+                if old is None: L.append(dict(e, where=where))
+                elif where and (old["where"] is None or WHERE.index(where) < WHERE.index(old["where"])): old["where"] = where
             ok = True
         except Exception as ex:          # noqa: BLE001
             log("threat: NWS alerts not read:", repr(ex)[:120])
+    # the same kind of watch with different hours in different counties: each line says whose hours they are, Ocean County first
+    many = {x["e"] for x in L if not x["sea"] and sum(y["e"] == x["e"] and not y["sea"] for y in L) > 1}
+    for x in L:
+        w = x.pop("where", None)
+        if x["e"] in many and w: x["e"] += f" ({w})"
+    L.sort(key=lambda x: (x["sea"], "Ocean County" not in x["e"] and "(" in x["e"]))
     return L, ok
+
+
+def _where(area):
+    return next((name for name, k in zip(WHERE, ("Ocean", "Atlantic", "Monmouth", "Cape May")) if k in area), None)
 
 
 def nws_words(log):
@@ -269,10 +283,11 @@ def build(log=print):
     out["levels"] = {h["k"]: h["level"] for h in H}
     old = _load("threat.json") or {}
     moved = [f"{h['name']}: {WORD[old['levels'][h['k']]]} to {WORD[h['level']]}" for h in H if h["k"] in (old.get("levels") or {}) and old["levels"][h["k"]] != h["level"]]
-    new = sorted({x["e"] for x in watch + sea} - {x["e"] for x in old.get("alerts", [])})
+    kind = lambda x: x["e"].split(" (")[0]
+    new = sorted({kind(x) for x in watch + sea} - {kind(x) for x in old.get("alerts", [])})
     if new: moved.append("New from NWS: " + ", ".join(new))
     out["changed"] = moved
-    out["rev"] = hashlib.sha1(json.dumps([out["on"], out["levels"], sorted({x['e'] for x in watch + sea}), _when(a)]).encode()).hexdigest()[:10]
+    out["rev"] = hashlib.sha1(json.dumps([out["on"], out["levels"], sorted({kind(x) for x in watch + sea}), _when(a)]).encode()).hexdigest()[:10]
     (PATHS.web_data / "threat.json").write_text(json.dumps(out, separators=(",", ":")))
     log("storm warning:", "ON" if out["on"] else "off", WORD[lvl], out["title"], {h["name"]: WORD[h["level"]] for h in H}, "changed:", moved or "nothing")
     return out
