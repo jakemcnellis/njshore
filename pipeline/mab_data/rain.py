@@ -400,6 +400,17 @@ def scenarios(BL, hr, now, a, b, log=print):
 def _q(x, w, p): i = np.argsort(x); c = np.cumsum(np.asarray(w)[i]); return float(x[i][min(len(x) - 1, int(np.searchsorted(c, p * c[-1])))])
 
 
+def whole(b, log=print):
+    """The measured rain of a storm that ended at b, back to its first wet hour, also when that is longer ago than the 36 h a run looks at."""
+    X, e = [], dt.datetime.fromtimestamp(b, UTC) + dt.timedelta(hours=1)
+    for _ in range(3):
+        y = np.nan_to_num(fallen(e, 0, log)[0]); X.insert(0, y); e -= dt.timedelta(hours=BACK)
+        if y[:6, 1:8].mean(1).max() < .3: break                                                  # six dry hours: this is where it began
+    x = np.concatenate(X); m = x[:, 1:8].mean(1); i = len(m)
+    while i and m[max(i - 6, 0):i].max() >= .3: i -= 1                                            # back to where six dry hours came before
+    w = np.flatnonzero(m[i:] >= .3); a0 = b + H - len(x) * H; k = i + int(w[0]); return x[k:], a0 + k * H
+
+
 def after(res, hr, now, log=print, days=5):
     """Once a storm is over: what fell, and what each forecast had for it a day and half a day before it began. Every run is kept for this."""
     f = PATHS.cache / "rain_log.json"
@@ -410,12 +421,17 @@ def after(res, hr, now, log=print, days=5):
     K = [k for k in K if t - k["at"] < 40 * 86400]; f.write_text(json.dumps(K, separators=(",", ":"))); x = np.nan_to_num(hr); t0 = t - BACK * H; m = x[:, 1:8].mean(1); wet = np.flatnonzero(m >= .3); old = None
     try: old = json.loads((PATHS.web_data / "rain.json").read_text()).get("after")
     except Exception: pass                                                                       # noqa: BLE001
-    if len(wet) and m[-6:].sum() < 1 and m.sum() >= 6:                                          # half an inch hardly: a quarter inch or more has fallen and it has stopped
-        a, b = t0 + wet[0] * H, t0 + (wet[-1] + 1) * H; P = [k for k in K if k["at"] < a + 3 * H and k["a"] < b and k["b"] > a]; pick = lambda h: min(P, key=lambda k: abs((a - k["at"]) / H - h), default=None); R = []
+    if old and old.get("v") != 2: old = None                                                     # until Dec 25 2026 a storm that began more than 36 h ago lost its first hours here, and every forecast looked too wet
+    if len(wet) and m[-6:].sum() < 1 and m.sum() >= 2:                                          # it has stopped
+        a, b = t0 + wet[0] * H, t0 + (wet[-1] + 1) * H
+        if old and abs(old["b"] - b) <= 3 * H: return old                                        # judged before, with all of its hours in sight
+        if wet[0] < 3: x, a = whole(b, log); m = x[:, 1:8].mean(1)
+        if m.sum() < 6: return old if old and t - old["b"] < days * 86400 else None              # under a quarter inch: no storm
+        P = [k for k in K if k["at"] < a + 3 * H and k["a"] < b and k["b"] > a]; pick = lambda h: min(P, key=lambda k: abs((a - k["at"]) / H - h), default=None); R = []
         for h in (24, 12):
             k = pick(h)
             if k and abs((a - k["at"]) / H - h) < 9 and k not in [r["k"] for r in R]: R.append(dict(h=round((a - k["at"]) / H), k=k))
-        if R: old = dict(a=int(a), b=int(b), fell=[round(float(v) / 25.4, 2) for v in x.sum(0)], runs=[dict(h=r["h"], mid=r["k"]["mid"], lo=r["k"]["lo"], hi=r["k"]["hi"], src=r["k"]["src"]) for r in R]); e = lambda v: round(float(np.mean([abs(p - q) for p, q in zip(v[1:8], old["fell"][1:8])])), 2); log(f"rain after the storm: fell {old['fell']} in;", [(r["h"], "ours", e(r["mid"]), {i: e(v) for i, v in r["src"].items()}) for r in old["runs"]])
+        if R: old = dict(v=2, a=int(a), b=int(b), fell=[round(float(v) / 25.4, 2) for v in x.sum(0)], runs=[dict(h=r["h"], mid=r["k"]["mid"], lo=r["k"]["lo"], hi=r["k"]["hi"], src=r["k"]["src"]) for r in R]); e = lambda v: round(float(np.mean([abs(p - q) for p, q in zip(v[1:8], old["fell"][1:8])])), 2); log(f"rain after the storm: fell {old['fell']} in;", [(r["h"], "ours", e(r["mid"]), {i: e(v) for i, v in r["src"].items()}) for r in old["runs"]])
     return old if old and t - old["b"] < days * 86400 else None
 
 
