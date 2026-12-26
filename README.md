@@ -12,11 +12,16 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 
 | Tab | What is in it |
 |---|---|
+| 3-D | Stand at the water's edge of any of 955 streets, with the waves, tide, sun and clouds of the hour, or on a street block as deep in water as the forecast or a storm on record puts it |
 | Storm | Water level at twelve tide gauges for five days, four rivers hour by hour and when they are back in their banks, which street blocks it reaches and how deep, storm drains the bay comes up through, rain that cannot drain, ways out by road, fire houses and first aid squads that get cut off, a one-page field briefing with US National Grid positions |
 | Radar | NEXRAD scans as they come in, a forecast of the next 90 minutes, storms in 3-D from whole Level 2 scans that the page unpacks in the browser |
 | Surf | Breaker height, type and distance for 955 streets, checked against satellite passes |
 | Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
 | Shore, Seafloor, Satellite | Dune risk, beach width, sandbars, 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
+
+![Two pictures from the 3-D tab: a beach at sunrise, and a street with the water set 2 ft above an ordinary high tide](site/icons/three.jpg)
+
+*Both drawn live by the page, in the browser. Left: a beach at sunrise, waves worked out over the surveyed sand. Right: a what-if, Carroll Avenue in Tuckerton with the bay set 2 ft above an ordinary high tide; ground from NOAA lidar, building outlines and heights © OpenStreetMap contributors and Overture Maps. Poles, wires, lamps, cars, trees' shapes and the colours of houses are made up.*
 
 Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here: water levels, rain and streets every hour (every half hour while a flood or storm alert is out for the shore), all of it four times a day. The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
 

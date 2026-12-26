@@ -26,7 +26,7 @@ STORM_SOURCES = [
     ("Storm surge, streets and drains", "Tide gauge readings, flood stages and forecasts", "NOAA National Weather Service (NWPS)", "8 gauges", "https://water.noaa.gov/"),
     ("Storm surge, streets and drains", "Bay water levels since 2016 (NAVD88)", "USGS New Jersey Water Science Center", "6-min", "https://waterdata.usgs.gov/nwis"),
     ("Storm surge, streets and drains", "P-ETSS storm surge ensemble", "NOAA NWS", "10%, mean, 90%", "https://slosh.nws.noaa.gov/petss/"),
-    ("Storm surge, streets and drains", "Rain and gust forecast grid, alerts", "NOAA National Weather Service, Mount Holly", "2.5 km, hourly", "https://www.weather.gov/phi/"),
+    ("Storm surge, streets and drains", "Rain, gust and cloud forecast grid, alerts", "NOAA National Weather Service, Mount Holly", "2.5 km, hourly", "https://www.weather.gov/phi/"),
     ("Storm surge, streets and drains", "Rain forecast of the national rain desk (QPF)", "NOAA Weather Prediction Center", "2.5 km, 6-hourly", "https://www.wpc.ncep.noaa.gov/qpf/qpf2.shtml"),
     ("Storm surge, streets and drains", "National Blend of Models, rain", "NOAA NWS", "2.5 km", "https://vlab.noaa.gov/web/mdl/nbm"),
     ("Storm surge, streets and drains", "Rain of HRRR, RRFS, HRRRCast, GFS, GEFS, AIGFS", "NOAA", "3 km to 0.25 degrees", "https://registry.opendata.aws/collab/noaa/"),
@@ -236,6 +236,9 @@ def fresh_list(have, checks):
     rv = load(PATHS.web_data / "rivers.json")
     if rv and rv.get("rivers"):
         add("rivers", "Storm", "River crests", "surge", _utc(dt.datetime.fromtimestamp(max(q["read"] for q in rv["rivers"]), dt.timezone.utc)), "newest reading")
+    ck = load(PATHS.web_data / "sky.json")
+    if ck and ck.get("built"):
+        add("sky", "Surf", "Cloud forecast (the sky in 3-D)", "sky", _utc(dt.datetime.fromtimestamp(ck["built"], dt.timezone.utc)), "NWS forecast read")
     sw = load(PATHS.web_data / "sandwatch.json")
     if sw:
         add("sand", "Shoreline", "Sand watch", "sand", (sw.get("meta") or {}).get("last"), "newest pass")
@@ -439,6 +442,12 @@ def main(argv=None):
             reports.build(log); ok("reports")
         except Exception as e:  # noqa: BLE001
             log("storm reports FAILED", repr(e)[:200])
+    if todo & {"surf", "surge", "obs", "reports", "sky"}:                                               # clouds of the coming week, for the sky in the 3-D views (sky.py)
+        from . import sky
+        try:
+            sky.build(log); ok("sky")
+        except Exception as e:  # noqa: BLE001 - the last forecast stays
+            log("clouds not read:", repr(e)[:200])
     if todo & {"shoreline", "bars", "sand"} and (PATHS.web_data / "sat_shorelines.json").exists():      # sand watch (weekly.py): 10/30/90-day changes with their error
         from . import weekly
         try:

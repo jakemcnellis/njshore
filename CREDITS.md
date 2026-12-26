@@ -100,7 +100,7 @@ The page and the programs in this repository have no open licence yet. Until one
 - [Tide gauge readings, flood stages and forecasts](https://water.noaa.gov/): NOAA National Weather Service (NWPS), 8 gauges
 - [Bay water levels since 2016 (NAVD88)](https://waterdata.usgs.gov/nwis): USGS New Jersey Water Science Center, 6-min
 - [P-ETSS storm surge ensemble](https://slosh.nws.noaa.gov/petss/): NOAA NWS, 10%, mean, 90%
-- [Rain and gust forecast grid, alerts](https://www.weather.gov/phi/): NOAA National Weather Service, Mount Holly, 2.5 km, hourly
+- [Rain, gust and cloud forecast grid, alerts](https://www.weather.gov/phi/): NOAA National Weather Service, Mount Holly, 2.5 km, hourly
 - [Rain forecast of the national rain desk (QPF)](https://www.wpc.ncep.noaa.gov/qpf/qpf2.shtml): NOAA Weather Prediction Center, 2.5 km, 6-hourly
 - [National Blend of Models, rain](https://vlab.noaa.gov/web/mdl/nbm): NOAA NWS, 2.5 km
 - [Rain of HRRR, RRFS, HRRRCast, GFS, GEFS, AIGFS](https://registry.opendata.aws/collab/noaa/): NOAA, 3 km to 0.25 degrees
