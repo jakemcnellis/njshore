@@ -219,7 +219,13 @@ def build(log=print):
         bits = []
         if peak: bits.append(f"NWS forecast grid: gusts up to {round(peak[0])} mph ({peak[3]}, {_when(peak[1])}" + (f", from the {compass(peak[2])}" if peak[2] is not None else "") + ").")
         if mods: bits.append(f"{len(mods)} models: highest gust at these places {min(m['mph'] for m in mods)} to {max(m['mph'] for m in mods)} mph, middle one {med}.")
-        H.append(dict(k="wind", name="Wind", level=_lv("gust", top), head=(("Gusts " + (f"{round(min(peak[0], med) / 5) * 5} to " if peak and med and round(min(peak[0], med) / 5) != round(top / 5) else "to about ") + f"{round(top / 5) * 5} mph") if top >= 25 else "Not a windy one on this run"), text=" ".join(bits), at=peak[1] if peak else None))
+        w = (dict(k="wind", name="Wind", level=_lv("gust", top), head=(("Gusts " + (f"{round(min(peak[0], med) / 5) * 5} to " if peak and med and round(min(peak[0], med) / 5) != round(top / 5) else "to about ") + f"{round(top / 5) * 5} mph") if top >= 25 else "Not a windy one on this run"), text=" ".join(bits), at=peak[1] if peak else None))
+        # raw model gusts run high on the coast: Severe needs the NWS grid or the calibrated blend of models (NBM) near it too
+        official = max([peak[0] if peak else 0] + [m["mph"] for m in mods if m["n"] == "NBM"])
+        if w["level"] == 3 and official < 50:
+            r = round(official / 5) * 5; high = sorted(m["mph"] for m in mods)[-4:]
+            w.update(level=2, head=f"Gusts {r - 5} to {r + 5} mph likely; {round(high[0] / 5) * 5}+ possible", text=w["text"] + f" Rated High, not Severe: the NWS grid and the calibrated blend of models stay near {round(official)} mph, while several raw models run much higher.")
+        H.append(w)
     # rain
     if st.get("mid") and st.get("b", 0) > now:
         mid, hi, lo = max(st["mid"]), max(st["hi"]), min(st["lo"])
