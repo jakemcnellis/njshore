@@ -19,9 +19,9 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 | Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
 | Shore, Seafloor, Satellite | Dune risk, beach width, sandbars, 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
 
-![Two pictures from the 3-D tab: a beach at sunrise, and a street with the water set 2 ft above an ordinary high tide](site/icons/three.jpg)
+![Two pictures from the 3-D tab: the beach at Beach Haven from a drone, and a street with the water set 2 ft above an ordinary high tide](site/icons/three.jpg)
 
-*Both drawn live by the page, in the browser. Left: a beach at sunrise, waves worked out over the surveyed sand. Right: a what-if, Carroll Avenue in Tuckerton with the bay set 2 ft above an ordinary high tide; ground from NOAA lidar, building outlines and heights © OpenStreetMap contributors and Overture Maps. Poles, wires, lamps, cars, trees' shapes and the colours of houses are made up.*
+*Both drawn live by the page, in the browser. Left: Beach Haven on a morning in December 2026. The ground is from USGS, USACE and NOAA lidar, the water's edge and the sandbars from Sentinel-2 passes of that month, the photo on the ground from the state's 2025 aerial photos (source: NJ Office of Information Technology, Office of GIS; recoloured), the waves are worked out over that sand. Dune cliffs are estimated from the state's storm inspections. Right: a what-if, Carroll Avenue in Tuckerton with the bay set 2 ft above an ordinary high tide; ground from NOAA lidar, building outlines and heights © OpenStreetMap contributors and Overture Maps. Poles, wires, lamps, cars, trees' shapes and the colours of houses are made up.*
 
 Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here: water levels, rain and streets every hour (every half hour while a flood or storm alert is out for the shore), all of it four times a day. The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
 
