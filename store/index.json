@@ -99,5 +99,68 @@
   "size": 56606720,
   "files": 188,
   "sha": "5f50d6583b71824d"
+ },
+ "cache/beachfront/base.npz": {
+  "parts": [
+   "cache__beachfront__base.npz.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 815720,
+  "sha": "372aa46b034a8884"
+ },
+ "cache/beachfront/seats.json": {
+  "parts": [
+   "cache__beachfront__seats.json.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 33241,
+  "sha": "36d848e176ec496e"
+ },
+ "cache/beachfront/dune_abs.npz": {
+  "parts": [
+   "cache__beachfront__dune_abs.npz.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 2550222,
+  "sha": "40cc6ac1893fad23"
+ },
+ "cache/beachfront/dune_bar.npz": {
+  "parts": [
+   "cache__beachfront__dune_bar.npz.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 7260622,
+  "sha": "bea2259f2f72e3ef"
+ },
+ "cache/beachfront/dune_bri.npz": {
+  "parts": [
+   "cache__beachfront__dune_bri.npz.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 1608142,
+  "sha": "cbb95e9af3cf6580"
+ },
+ "cache/beachfront/dune_lbi.npz": {
+  "parts": [
+   "cache__beachfront__dune_lbi.npz.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 6412382,
+  "sha": "cef514c7f1c10614"
+ },
+ "cache/beachfront/dune_man.npz": {
+  "parts": [
+   "cache__beachfront__dune_man.npz.xz"
+  ],
+  "enc": "npy",
+  "fixed": true,
+  "size": 572222,
+  "sha": "e98734a4c7d2355f"
  }
 }

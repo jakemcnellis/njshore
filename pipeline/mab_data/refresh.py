@@ -52,7 +52,11 @@ STORM_SOURCES = [
     ("Sand and dunes in storms", "Dunes days before and after Hurricane Sandy: EAARL-B lidar of 26 Oct and 1 to 5 Nov 2012, Data Series 767", "USGS", "1 m", "https://pubs.usgs.gov/ds/767/"),
     ("Sand and dunes in storms", "Every storm since 1991: waves at buoys 44025 and 44009, water at the Atlantic City gauge", "NOAA NDBC and CO-OPS", "hourly", "https://www.ndbc.noaa.gov/station_history.php?station=44025"),
     ("Sand and dunes in storms", "Methods: Storm Erosion Index (Miller and Livermont 2008; its New Jersey record and thresholds, Lemke and Miller 2021), wave runup (Stockdon and others 2006), dune attack (Larson and others 2004)", "published papers; worked out by this app", "", "https://doi.org/10.3390/jmse9121428"),
-    ("3-D waves", "Aerial photo on the ground, 2020, cut to the beach and recompressed by this app. Source: NJ Office of Information Technology, Office of GIS", "NJOGIS tile service", "0.9 m", "https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer"),
+    ("3-D waves", "Aerial photo on the beachfront, spring 2025. Source: NJ Office of Information Technology, Office of GIS. A derived product, not an original NJOGIS photo: recoloured so that dry sand matches, that day's water left out, cut and recompressed by this app", "New Jersey Statewide Digital Aerial Imagery Catalog on AWS, accessed December 25, 2026", "0.15 m, used at 0.5 m", "https://registry.opendata.aws/nj-imagery"),
+    ("3-D waves", "Ground of the beachfront: USGS 3DEP lidar 2018 and 2019, USACE and NOAA topobathy lidar 2010 to 2022, the newest at every spot", "USGS; USACE and NOAA NGS via NOAA Digital Coast", "1 m", "https://registry.opendata.aws/noaa-coastal-lidar/"),
+    ("3-D waves", "Piers, boardwalks, walkovers, fences, walls, rides and breakwaters: Overture Maps (ODbL), cut down by this app; the cut-down copy is under the same licence", "Overture Maps Foundation; © OpenStreetMap contributors", "December 2026", "https://docs.overturemaps.org/attribution/"),
+    ("3-D waves", "Groins and jetties: NOAA Continually Updated Shoreline Product, and ridges this app found in the lidar", "NOAA National Geodetic Survey", "", "https://geodesy.noaa.gov/CUSP/"),
+    ("3-D waves", "The beach as it is now: water's edge and sandbars from Sentinel-2 (contains modified Copernicus Sentinel data); dune cliffs worked out from the state's storm inspections", "ESA Copernicus; NJ Department of Environmental Protection as reported by Patch and NJ 101.5", "10 m; by town", "https://nj1015.com/nj-beach-erosion-thanksgiving-storm/"),
     ("3-D waves", "House footprints: Overture Maps (ODbL), cut down by this app; the cut-down copy is under the same licence", "Overture Maps Foundation; © OpenStreetMap contributors, Microsoft and others", "18,435 buildings", "https://docs.overturemaps.org/attribution/"),
     ("3-D waves", "House heights and roof shapes: lidar height above ground, flown 2018", "USGS 3DEP via Microsoft Planetary Computer", "2 m", "https://planetarycomputer.microsoft.com/dataset/3dep-lidar-hag"),
     ("3-D waves", "Waves at the highest water of past storms: buoys 44025 (Sandy) and 44091 (the rest)", "NOAA National Data Buoy Center", "hourly", "https://www.ndbc.noaa.gov/"),
@@ -213,6 +217,9 @@ def fresh_list(have, checks):
     if mm.get("sst"):
         add("sst", "Water temperature", "Water temperature map", "sst", mm["sst"].get("newest_obs") or mm["sst"].get("cycle"), "newest satellite night")
     sat = load(PATHS.web_data / "sat_shorelines.json")
+    fb = load(PATHS.web_data / "front_now.json")
+    if fb and fb.get("passes"):
+        add("beachfront", "Shoreline", "Beachfront in 3-D: water's edge and bars now", "beachfront", fb["passes"][-1], "newest pass")
     if sat and sat.get("dates"):
         add("shoreline", "Shoreline", "Satellite shorelines", "shoreline", sat["dates"][-1], "newest pass")
     sb = load(PATHS.web_data / "sandbars.json")
@@ -454,6 +461,13 @@ def main(argv=None):
             weekly.build(log); ok("sand")
         except Exception as e:  # noqa: BLE001
             log("sand watch FAILED", repr(e)[:200])
+    if todo & {"shoreline", "bars", "sand"} and (PATHS.cache / "beachfront/base.npz").exists():         # the beach of the 3-D view as it is now (beachnow.py): water's edge, sandbars, dune cliffs
+        from . import beachnow
+        try:
+            if "shoreline" in todo: beachnow.passes(log, 50)
+            if any((PATHS.cache / "beachfront/s2n").glob("*.npz")): beachnow.build(log); ok("beachfront")
+        except Exception as e:  # noqa: BLE001 - the last one stays
+            log("beach of today FAILED", repr(e)[:200])
     if todo & {"gfswave", "ecwam", "surf", "ensemble"}:      # ten days of waves at the buoys with a tested band (ensemble.py): before erosion, which takes its range from it
         from . import ensemble
         try:

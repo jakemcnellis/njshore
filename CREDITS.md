@@ -4,7 +4,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 ## What the sources ask to be said
 
-**Buildings.** © OpenStreetMap contributors, Overture Maps Foundation, Microsoft and others. Open Database License (ODbL) 1.0. The building footprints on this map are a cut-down copy of the Overture Maps buildings, with heights and roof shapes from public lidar added. This copy is offered under the same licence, the ODbL 1.0: it is the files homes.bin, homes.json, houses.bin and houses.json inside data/still.png of this site; pipeline/mab_data/packweb.py unpacks them. [Terms](https://opendatacommons.org/licenses/odbl/1-0/)
+**Buildings.** © OpenStreetMap contributors, Overture Maps Foundation, Microsoft and others. Open Database License (ODbL) 1.0. The building footprints on this map are a cut-down copy of the Overture Maps buildings, with heights and roof shapes from public lidar added. This copy is offered under the same licence, the ODbL 1.0: it is the files homes.bin, homes.json, houses.bin and houses.json inside data/still.png of this site. The piers, boardwalks, walkovers, fences, walls and rides of the 3-D beachfront are cut from the same maps and offered under the same licence: they are the lists called things in data/front.png; pipeline/mab_data/packweb.py unpacks them. [Terms](https://opendatacommons.org/licenses/odbl/1-0/)
 
 **Signs, shops, hotels and hospitals.** Overture Maps Foundation, places theme: Meta, Microsoft and others, CDLA-Permissive-2.0; AllThePlaces, CC0 1.0; Foursquare, Apache License 2.0. Copyright 2024 Foursquare Labs, Inc. All rights reserved. Changed: transformed to the Overture schema by Overture Maps, then cut to this shore and reduced to name, position and street for this map. [Terms](https://docs.overturemaps.org/attribution/)
 
@@ -24,7 +24,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 **Ocean currents and gliders.** Rutgers University Center for Ocean Observing Leadership and MARACOOS, funded by U.S. IOOS; glider deployments supported by NJ DEP. Not for legal use. The data may be used and redistributed for free but are not intended for legal use, since they may contain inaccuracies. [Terms](https://rucool.marine.rutgers.edu/)
 
-**Air photos, roads and street names.** Source: NJ Office of Information Technology, Office of GIS (NJOGIS). The photos on the ground are cut and recompressed from the 2020 natural-colour orthophotos; the beach edges are a derivative of the 2025 orthophotos made by this project. Not original NJOGIS data; NJOGIS does not endorse this map. [Terms](https://njogis-newjersey.opendata.arcgis.com/)
+**Air photos, roads and street names.** Source: NJ Office of Information Technology, Office of GIS (NJOGIS). The photos on the ground are cut and recompressed from the 2020 natural-colour orthophotos; the beach edges and the ground of the 3-D beachfront are derivatives of the 2025 orthophotos made by this project (recoloured, that day's water left out, recompressed; New Jersey Statewide Digital Aerial Imagery Catalog, accessed on December 25, 2026 from https://registry.opendata.aws/nj-imagery). Not original NJOGIS data; NJOGIS does not endorse this map. [Terms](https://njogis-newjersey.opendata.arcgis.com/)
 
 **Storm drains.** New Jersey Department of Environmental Protection (NJDEP), MS4 inventory. This map was developed using New Jersey Department of Environmental Protection Geographic Information System digital data, but this secondary product has not been verified by NJDEP and is not state-authorized or endorsed. [Terms](https://mapsdep.nj.gov/arcgis/rest/services/Applications/MS4_Map/MapServer)
 
@@ -40,7 +40,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (112)
+## Every source (116)
 
 ### Seafloor and land elevation
 
@@ -135,7 +135,11 @@ The page and the programs in this repository have no open licence yet. Until one
 
 ### 3-D waves
 
-- [Aerial photo on the ground, 2020, cut to the beach and recompressed by this app. Source: NJ Office of Information Technology, Office of GIS](https://maps.nj.gov/arcgis/rest/services/Basemap/Orthos_Natural_2020_NJ_WM/MapServer): NJOGIS tile service, 0.9 m
+- [Aerial photo on the beachfront, spring 2025. Source: NJ Office of Information Technology, Office of GIS. A derived product, not an original NJOGIS photo: recoloured so that dry sand matches, that day's water left out, cut and recompressed by this app](https://registry.opendata.aws/nj-imagery): New Jersey Statewide Digital Aerial Imagery Catalog on AWS, accessed December 25, 2026, 0.15 m, used at 0.5 m
+- [Ground of the beachfront: USGS 3DEP lidar 2018 and 2019, USACE and NOAA topobathy lidar 2010 to 2022, the newest at every spot](https://registry.opendata.aws/noaa-coastal-lidar/): USGS; USACE and NOAA NGS via NOAA Digital Coast, 1 m
+- [Piers, boardwalks, walkovers, fences, walls, rides and breakwaters: Overture Maps (ODbL), cut down by this app; the cut-down copy is under the same licence](https://docs.overturemaps.org/attribution/): Overture Maps Foundation; © OpenStreetMap contributors, December 2026
+- [Groins and jetties: NOAA Continually Updated Shoreline Product, and ridges this app found in the lidar](https://geodesy.noaa.gov/CUSP/): NOAA National Geodetic Survey
+- [The beach as it is now: water's edge and sandbars from Sentinel-2 (contains modified Copernicus Sentinel data); dune cliffs worked out from the state's storm inspections](https://nj1015.com/nj-beach-erosion-thanksgiving-storm/): ESA Copernicus; NJ Department of Environmental Protection as reported by Patch and NJ 101.5, 10 m; by town
 - [House footprints: Overture Maps (ODbL), cut down by this app; the cut-down copy is under the same licence](https://docs.overturemaps.org/attribution/): Overture Maps Foundation; © OpenStreetMap contributors, Microsoft and others, 18,435 buildings
 - [House heights and roof shapes: lidar height above ground, flown 2018](https://planetarycomputer.microsoft.com/dataset/3dep-lidar-hag): USGS 3DEP via Microsoft Planetary Computer, 2 m
 - [Waves at the highest water of past storms: buoys 44025 (Sandy) and 44091 (the rest)](https://www.ndbc.noaa.gov/): NOAA National Data Buoy Center, hourly

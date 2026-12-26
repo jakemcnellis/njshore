@@ -7,7 +7,7 @@ become lossless WebP; JSON files are deflated. Nothing is rounded or dropped. Ma
 
   python -m mab_data.packweb SRC DST [--static]     SRC holds dem/, data/, eo/ as the pipeline writes them
   DST gets  data/manifest.json and the bundles data/{live,models,eo_*,radar*,suite*}-<contents>.png (each refresh) and, with
-            --static, data/still.png, data/nxr.png, data/volr.png, data/street*.png, data/storm/f*.png, dem/p/*.png
+            --static, data/still.png, data/nxr.png, data/volr.png, data/front.png, data/street*.png, data/storm/f*.png, dem/p/*.png
 Refreshed bundles carry a mark of their contents in their name: an unchanged one is not sent again, and new ones can be sent
 ahead of the manifest that points to them.
 Each family of bundles (live, models, radar, suite, eo) also holds its own index files, so one family can be swapped for its new
@@ -77,7 +77,7 @@ class BySort(dict):
 b64 = lambda f: base64.b64decode(f.read_text().strip())
 js = lambda o: json.dumps(o, separators=(",", ":")).encode()
 STILL = ("contours.json", "mhw.json", "usgs_transects.json", "survey.json", "surfrecord.json", "timemachine.json", "oceanmask.json", "oceanmask.txt",
-         "elevsrc", "waterfine", "tm/", "lines.json", "nxr/", "volr/", "houses.", "homes.", "trees.", "street/")                       # data/ files that a refresh does not touch
+         "elevsrc", "waterfine", "tm/", "lines.json", "nxr/", "volr/", "houses.", "homes.", "trees.", "street/", "front/")                       # data/ files that a refresh does not touch
 
 
 def dem(src: Path, dst: Path, still: Bundle, target=2.6e6, log=print):
@@ -132,11 +132,10 @@ def static(src: Path, dst: Path, log=print, dem_ix=None):
     for f in sorted((src / "data/street").glob("p_*.avif"), key=lambda f: (f.name in later, f.name)):      # a further region's photos come after the first's, so the first bundle stays as it is
         if ph[-1].b and len(ph[-1].b) + f.stat().st_size > 24e6: ph.append(Bundle(f"data/street{len(ph)}.png"))
         ph[-1].add(f"data/street/{f.name}", f.read_bytes())
-    (dst / "data/aerial").mkdir(parents=True, exist_ok=True)     # the beach strip stays as single pictures: a 3-D scene reads one to four of them
-    for f in (src / "data/aerial").glob("*"):
-        g = dst / "data/aerial" / f.name
-        if not g.exists() or g.read_bytes() != f.read_bytes(): g.unlink(missing_ok=True); g.write_bytes(f.read_bytes())
-    n = st.save(dst); more = {b.name: b.save(dst) for b in [old, pv, *ph] if b.ix}; vf = {**st.ix, **old.ix, **pv.ix}; [vf.update(b.ix) for b in ph]; (dst / "data/still.json").write_text(json.dumps({**vf, "_size": {st.name: n, **more}})); log("still", len(st.ix), "files", round(n / 1e6, 1), "MB;", {k: round(v / 1e6, 1) for k, v in more.items()})
+    fr = Bundle("data/front.png")                                # the beachfront: ground, photos and what stands on it, read tile by tile
+    if (src / "data/front/front.bin").exists(): fr.add("data/front/front.bin", (src / "data/front/front.bin").read_bytes())
+    shutil.rmtree(dst / "data/aerial", ignore_errors=True)
+    n = st.save(dst); more = {b.name: b.save(dst) for b in [old, pv, fr, *ph] if b.ix}; vf = {**st.ix, **old.ix, **pv.ix, **fr.ix}; [vf.update(b.ix) for b in ph]; (dst / "data/still.json").write_text(json.dumps({**vf, "_size": {st.name: n, **more}})); log("still", len(st.ix), "files", round(n / 1e6, 1), "MB;", {k: round(v / 1e6, 1) for k, v in more.items()})
 
 
 def tilesets(o, src: Path, eo: Bundle, live: Bundle):
