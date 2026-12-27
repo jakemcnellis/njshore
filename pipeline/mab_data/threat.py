@@ -193,7 +193,8 @@ def coast_hazard(G):
         flooded = sorted(q["t"] for q in G if q["s"] >= 1) or sorted(q["nws_t"] for q in G if q.get("nws_s", 0) >= 1)
         head = f"{short(best).capitalize()} flooding likely in the back bays" if not any(q["id"] == OCEAN_G and q["s"] >= 1 for q in G) else f"{short(best).capitalize()} flooding likely, ocean and bays"
         head += f", {_when(flooded[len(flooded) // 2])}" + (f"; {short(wide)} possible" if wide > best else "")
-        text = f"This app's best estimate reaches {STAGE[fc]} at {names(at('s', 1))}." if fc >= 1 else "The NWS forecast reaches flood stage."
+        only = lambda v: [x for x in at("s", v) if x not in at("s", v + 1)]                                  # each gauge is named under its own stage, never under a higher one
+        text = "This app's best estimate reaches " + ", and ".join(f"{STAGE[v]} at {names(only(v))}" for v in range(fc, 0, -1) if only(v)) + "." if fc >= 1 else "The NWS forecast reaches flood stage."
         if hi > fc: text += f" The high end reaches {STAGE[hi]} at {names(at('s_hi', hi))}."
     elif hi >= 1:
         head = f"Not certain: could reach {short(wide or 1)} flooding"
