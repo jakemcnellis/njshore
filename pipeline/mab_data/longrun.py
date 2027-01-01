@@ -6,7 +6,7 @@ Pumped sand the jobs the papers and the state's coastal survey report (JOBS); wh
             the satellites: the month in the job's time when the edge went out most, then the year after against the same months of the year before. Under 8 m: not counted.
 Rate        straight line with a yearly swing through the months since the last pumping (from the fourth month on) or since 2017, heavy outliers weighted down; only where
             two years or more stand. The range is two standard errors, months leaning on each other counted as fewer.
-Today       the mean of the last five weeks (beachnow.py) against all months of the record and against the same time of other years since the last pumping.
+Today       the mean of the last five weeks (beachnow.py) against all months of the record and against the same time of the other years.
 Contains modified Copernicus Sentinel data.
 
   python -m mab_data.longrun make     reads cache/erosion/shore*_YYYY.json and writes static_edges.npz
@@ -144,8 +144,8 @@ def streets(ks, B, log=print):
             be = [u for u in range(max(a - 14, 0), a - 1) if m[u]]; sb = [u for u in be if min((u - cal) % 12, (cal - u) % 12) <= 1]; af = [u for u in range(a, min(a + 4, n)) if m[u]]; sa = [u for u in be if min(min((u - c) % 12, (c - u) % 12) for c in af) <= 1] if af else []
             if len(sb) >= 2 and len(sa) >= 2 and len(af) >= 2 and np.median(v[af]) - np.median(v[sa]) >= 10: lf = int(round(100 * float(np.clip(-np.median(v[sb]) / (np.median(v[af]) - np.median(v[sa])), 0, 1.5))))
         out["left"].append(lf)
-        # the same time of other years (a month either side) since the last pumping, or of all of them
-        s = [u for u in range(n - 11) if min((u - cal) % 12, (cal - u) % 12) <= 1 and m[u]]; s1 = [u for u in s if u > a + 1]; s = s1 if len(s1) >= 4 else s; out["usual"].append(None if len(s) < 4 else int(round(-float(np.median(v[s])) * 3.28084)))
+        # the same time of all other years, a month either side
+        s = [u for u in range(n - 11) if min((u - cal) % 12, (cal - u) % 12) <= 1 and m[u]]; out["usual"].append(None if len(s) < 4 else int(round(-float(np.median(v[s])) * 3.28084)))
         old = np.arange(n) < n - 4; f = m & old; out["rank"].append(int(round(100 * float((v[f] < 0).mean())))); h = np.flatnonzero(f & (v <= 0)); out["low"].append(-1 if not len(h) else int(h[-1]))
     R = np.array([np.nan if v is None else v for v in out["rank"]], float); LF = np.array([v for v in out["left"] if v is not None], float); Q = np.array([np.nan if v is None else v for v in out["rate"]], float); E = np.array([np.nan if v is None else v for v in out["err"]], float)
     log(f"ten years: {n} months, {int(np.isfinite(R).sum())} streets; narrower than in any month since 2017 {int((R == 0).sum())}, in their narrowest tenth {int((R < 10).sum())}; losing beyond doubt {int((Q + E < 0).sum())}, growing {int((Q - E > 0).sum())}; sand pumped on {sum(bool(q) for q in out['pump'])}, left of the last job p10/50/90 {np.percentile(LF, (10, 50, 90)).round().tolist() if len(LF) else None} %"); return dict(t0=f"{Y0}-01", n=n, v=V, jobs=[list(q[4:]) for q in JOBS], **out)
