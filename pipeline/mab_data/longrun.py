@@ -138,11 +138,12 @@ def streets(ks, B, log=print):
         if best[0] > 250 or not np.isfinite(z) or np.isfinite(y).sum() < 24: [out[c].append(None if c != "pump" else []) for c in out]; continue
         v = y - z; m = np.isfinite(v); V[i, m] = np.clip(np.round(v[m]), -127, 127); pu = q["pu"][j]; a = pu[-1][0] if pu else 0; out["pump"].append([[int(p), int(round(g * 3.28084)), i_] for p, g, i_ in pu]); rt, e = rate(y[:last], a + 4 if pu else 0)
         out["rate"].append(None if not np.isfinite(rt) else int(round(rt * 3.28084))); out["err"].append(None if not np.isfinite(rt) else int(round(np.hypot(e * 3.28084, SYS))))
+        # (only where the jump was 15 m or more: today's edge is good to about 6 m)
         # what is left of the last job: today against the same season of the year before it, as a share of the jump (the four months with the new sand against that same year)
         lf = None
         if pu:
             be = [u for u in range(max(a - 14, 0), a - 1) if m[u]]; sb = [u for u in be if min((u - cal) % 12, (cal - u) % 12) <= 1]; af = [u for u in range(a, min(a + 4, n)) if m[u]]; sa = [u for u in be if min(min((u - c) % 12, (c - u) % 12) for c in af) <= 1] if af else []
-            if len(sb) >= 2 and len(sa) >= 2 and len(af) >= 2 and np.median(v[af]) - np.median(v[sa]) >= 10: lf = int(round(100 * float(np.clip(-np.median(v[sb]) / (np.median(v[af]) - np.median(v[sa])), 0, 1.5))))
+            if len(sb) >= 2 and len(sa) >= 2 and len(af) >= 2 and np.median(v[af]) - np.median(v[sa]) >= 15: lf = int(round(100 * float(np.clip(-np.median(v[sb]) / (np.median(v[af]) - np.median(v[sa])), 0, 1.5))))
         out["left"].append(lf)
         # the same time of all other years, a month either side
         s = [u for u in range(n - 11) if min((u - cal) % 12, (cal - u) % 12) <= 1 and m[u]]; out["usual"].append(None if len(s) < 4 else int(round(-float(np.median(v[s])) * 3.28084)))
