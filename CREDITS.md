@@ -40,7 +40,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (116)
+## Every source (118)
 
 ### Seafloor and land elevation
 
@@ -131,6 +131,8 @@ The page and the programs in this repository have no open licence yet. Until one
 
 - [Dunes days before and after Hurricane Sandy: EAARL-B lidar of 26 Oct and 1 to 5 Nov 2012, Data Series 767](https://pubs.usgs.gov/ds/767/): USGS, 1 m
 - [Every storm since 1991: waves at buoys 44025 and 44009, water at the Atlantic City gauge](https://www.ndbc.noaa.gov/station_history.php?station=44025): NOAA NDBC and CO-OPS, hourly
+- [A surf model was learnt on the Field Research Facility's beach surveys, waves and water levels at Duck, North Carolina, 2001 to 2026. It did well there and not in New Jersey, so the app shows only how it scored](https://frfdataportal.erdc.dren.mil/): U.S. Army Corps of Engineers, Field Research Facility, Coastal and Hydraulics Laboratory, 70 lines, 21 storms tried
+- [Where the sandbars lie, every clear pass since 2017: contains modified Copernicus Sentinel data](https://registry.opendata.aws/sentinel-2-l2a-cogs/): ESA Copernicus; worked out by this app, about 0.6 mile of coast, every few days
 - [Methods: Storm Erosion Index (Miller and Livermont 2008; its New Jersey record and thresholds, Lemke and Miller 2021), wave runup (Stockdon and others 2006), dune attack (Larson and others 2004)](https://doi.org/10.3390/jmse9121428): published papers; worked out by this app
 
 ### 3-D waves

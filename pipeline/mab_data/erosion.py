@@ -63,17 +63,18 @@ def level(y0=1986, y1=None, log=print):
     DIR.mkdir(parents=True, exist_ok=True); out = []; now = pd.Timestamp.utcnow()
     for y in range(y0, (y1 or now.year) + 1):
         f = DIR / f"ac_{y}.csv.gz"
-        if f.exists() and y < now.year:
-            out.append(pd.read_csv(f, parse_dates=["t"])); continue
+        old = pd.read_csv(f, parse_dates=["t"]) if f.exists() else None
+        if old is not None and y < now.year and (y < now.year - 1 or (len(old) and old.t.iloc[-1] >= pd.Timestamp(f"{y}-12-31 20:00"))):      # the year just over is asked for again until its last day is in
+            out.append(old); continue
         e = f"{y}1231" if y < now.year else now.strftime("%Y%m%d"); j = {}
         try:
-            j = get(f"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=hourly_height&station=8534720&datum=MSL&time_zone=gmt&units=metric&format=json&application=mab&begin_date={y}0101&end_date={e}", 90).json()
+            j = get(f"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=hourly_height&station=8534720&datum=MSL&time_zone=gmt&units=metric&format=json&application=mab&begin_date={y}0101&end_date={e}", 60, tries=2).json()
         except Exception as x:  # noqa: BLE001
             log("level", y, repr(x)[:80])
         q = pd.DataFrame(j.get("data", [])); q = pd.DataFrame(dict(t=pd.to_datetime(q["t"]), s=pd.to_numeric(q["v"], errors="coerce"))) if len(q) else pd.DataFrame(columns=["t", "s"])
         if len(q):
             q.to_csv(f, index=False)
-        out.append(q)
+        out.append(q if len(q) or old is None else old)
     d = pd.concat([x for x in out if len(x)]).set_index("t").sort_index()["s"]; return d[~d.index.duplicated()].resample("1h").first()
 
 
@@ -100,7 +101,7 @@ def iei(hb, s, b=B, a=A):
 W25, STEEP, Q, GAP = .6, .01, (.95, .999), 48           # 44025's share (44009 the rest); steepness on the peak period; thresholds; hours
 NAMES = {"1991-10": "the Halloween storm of 1991", "1992-12": "the December 1992 storm", "1996-01": "the January 1996 blizzard", "1998-02": "the February 1998 storms", "2005-10": "the October 2005 storm",
          "2009-11": "the November 2009 storm (Nor'Ida)", "2011-08": "Hurricane Irene", "2012-10": "Hurricane Sandy", "2016-01": "winter storm Jonas (January 2016)", "2018-03": "the March 2018 storms", "2019-10": "the October 2019 storm",
-         "2021-02": "the February 2021 storm", "2025-08": "Hurricane Erin offshore (August 2025)", "2025-10": "the October 2025 storm", "2026-09": "the September 2026 storm", "2026-11": "the Thanksgiving 2026 storm"}
+         "2021-02": "the February 2021 storm", "2025-08": "Hurricane Erin offshore (August 2025)", "2025-10": "the October 2025 storm", "2026-09": "the September 2026 storm", "2026-11": "the Thanksgiving 2026 storm", "2026-12": "the Christmas week 2026 storms"}
 PUBLISHED = {"1992-12": (3238, 98), "2012-10": (3204, 124), "2009-11": (3128, 79), "2005-10": (2166, 58), "2008-09": (1855, 56)}    # Lemke and Miller 2020, table 3, Manasquan Inlet to Barnegat Inlet: SEI, PEI
 
 
@@ -196,7 +197,7 @@ def coming(C, log=print):
 
 
 # ---------- every street's dune ----------
-PAST = dict(sandy=("2012-10-28", "2012-10-31 12:00"), jonas=("2016-01-22 12:00", "2016-01-25 12:00"), oct18=("2018-10-26 12:00", "2018-10-28 12:00"), sep26=("2026-09-22", "2026-09-29"), nov26=("2026-11-26", "2026-11-29"))     # ids as in surge.json
+PAST = dict(sandy=("2012-10-28", "2012-10-31 12:00"), jonas=("2016-01-22 12:00", "2016-01-25 12:00"), oct18=("2018-10-26 12:00", "2018-10-28 12:00"), sep26=("2026-09-22", "2026-09-29"), nov26=("2026-11-26", "2026-11-29"), dec24=("2026-12-23", "2026-12-25 18:00"), dec28=("2026-12-27", "2026-12-30"))     # ids as in surge.json
 
 
 def _k(w, h):
@@ -224,8 +225,14 @@ def attack(eta, h10, tp, toe, beta):
 
 
 def _coops(sta, a, b, datum="NAVD"):
+    """Hourly water level of a NOAA gauge; the newest days, which have no verified hours yet, from the six-minute readings."""
     from .net import get
-    j = get(f"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=hourly_height&station={sta}&datum={datum}&time_zone=gmt&units=metric&format=json&application=mab&begin_date={a:%Y%m%d}&end_date={b:%Y%m%d}", 60).json().get("data", []); return pd.Series([float(q["v"]) if q["v"] != "" else np.nan for q in j], index=pd.to_datetime([q["t"] for q in j]))
+    def ask(p): j = get(f"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product={p}&station={sta}&datum={datum}&time_zone=gmt&units=metric&format=json&application=mab&begin_date={a:%Y%m%d}&end_date={b:%Y%m%d}", 60).json().get("data", []); return pd.Series([float(q["v"]) if q["v"] != "" else np.nan for q in j], index=pd.to_datetime([q["t"] for q in j]), dtype=float)
+    h = ask("hourly_height")
+    if (b - a).days < 30 and (not len(h) or h.index[-1] < min(b, pd.Timestamp.now("UTC").tz_localize(None)) - pd.Timedelta(hours=12)):
+        m = ask("water_level")
+        if len(m): h = h.combine_first(m[m.index.minute == 0])
+    return h
 
 
 def past(sid, log=print):
@@ -240,7 +247,9 @@ def past(sid, log=print):
         ac = _coops("8534720", a, b + pd.Timedelta(days=1)).reindex(ix).interpolate(limit=3); sh = ac.copy()
         if sid == "sandy":                                       # Sandy Hook's gauge died near the peak; the Battery, 40 minutes behind it, fills the gap
             sh = _coops("8531680", a, b + pd.Timedelta(days=1)).reindex(ix); bt = _coops("8518750", a, b + pd.Timedelta(days=1)).reindex(ix).interpolate(limit=2); m = sh.isna(); sh[m] = np.interp(_sec(ix) + 2520, _sec(ix), bt.values)[m.values]
-        W.assign(ac=ac, sh=sh, depth=d).round(3).to_csv(f, index_label="t"); log("storm on record:", sid, len(W), "hours, waves to", round(float(W.hs.max()), 1), "m")
+        W = W.assign(ac=ac, sh=sh.where(sh.notna(), ac + .05), depth=d).round(3)
+        if b > pd.Timestamp.now("UTC").tz_localize(None) - pd.Timedelta(hours=6): W.index.name = "t"; return W.reset_index()      # not over yet: not kept
+        W.to_csv(f, index_label="t"); log("storm on record:", sid, len(W), "hours, waves to", round(float(W.hs.max()), 1), "m")
     return pd.read_csv(f, parse_dates=["t"])
 
 
@@ -284,7 +293,7 @@ def dunes(log=print):
 
 def build(log=print):
     C = json.loads((DIR / "climate.json").read_text()) if (DIR / "climate.json").exists() else None
-    if C is None or C["until"][:7] < (pd.Timestamp.utcnow() - pd.Timedelta(days=45)).strftime("%Y-%m"):      # the record grows by a month at a time
+    if C is None or C["until"][:10] < (pd.Timestamp.now("UTC") - pd.Timedelta(days=4)).strftime("%Y-%m-%d"):      # the record follows within days: a storm that just passed counts at once
         C = climate(log)
     A_ = coming(C, log); D = dunes(log); nm = lambda x: next((v for m, v in NAMES.items() if x[0].startswith(m) or x[1].startswith(m)), None); top = {}
     for x in sorted(C["storms"], key=lambda x: -x[4]):                      # one mark per named storm: its strongest

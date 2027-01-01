@@ -185,7 +185,7 @@ def coast_hazard(G):
     if not G: return None
     fc = max(q["s"] for q in G); hi = max(q["s_hi"] for q in G); nws = max((q.get("nws_s", 0) for q in G), default=0); best = max(fc, nws)
     at = lambda k, v: [q["n"].replace(" (ocean)", " ocean").replace(",", "") for q in G if q[k] >= v]
-    level = 3 if best >= 2 or len(at("s_hi", 3)) >= 3 else 2 if best >= 1 or hi >= 2 else 1 if hi >= 1 else 0
+    level = 3 if best >= 2 or len(at("s_hi", 3)) >= 3 else 2 if len(at("s", 1)) >= 3 or len(at("s_hi", 2)) >= 3 else 1 if max(best, hi) >= 1 else 0      # one gauge touching its lowest stage is not a High
     names = lambda L: ", ".join(L[:4]) + (f" and {len(L) - 4} more" if len(L) > 4 else "")
     short = lambda s: STAGE[s].replace(" flooding", "")
     wide = max([v for v in (1, 2, 3) if len(at("s_hi", v)) >= min(3, len(G))], default=0)          # the stage the high end reaches at three gauges or more: one creek alone does not make the headline
@@ -218,6 +218,12 @@ def build(log=print):
         w0, w1 = t0 + 3600 * windy[0], t0 + 3600 * (windy[-1] + 1)
         if a is None or w0 < b + 24 * 3600: a, b = min(a or w0, w0), max(b or w1, w1)
         if a > w1 + 24 * 3600: a, b = w0, w1
+    # a few drops of rain are not the storm: then the days go by the highest waves, if they are high
+    if not windy and (a is None or max(st.get("mid") or [0]) < .5):
+        e_ = ((en or {}).get("b") or {}).get("44091") or dict(t=[], mid=[]); k_ = [i for i, t in enumerate(e_["t"]) if now <= t <= now + 5 * 86400 and e_["mid"][i] is not None]
+        if k_:
+            i_ = max(k_, key=lambda i: e_["mid"][i])
+            if e_["mid"][i_] / 30.48 >= LEVELS["surf"][0]: a, b = max(t0, e_["t"][i_] - 12 * 3600), e_["t"][i_] + 12 * 3600
     if a is None: a, b = t0, t0 + 72 * 3600
     out = dict(built=now, a=a, b=b, on=False, level=0, hazards=[], tides=[], gauges=[], alerts=alerts, alerts_read=alerts_read)
     H = []
@@ -270,9 +276,11 @@ def build(log=print):
     sea = [x for x in alerts if x["sea"] and re.search(r"Gale|Storm|Hurricane", x["e"]) and _secs(x["off"] or now + 1) > now]
     out.update(hazards=H, level=lvl, on=bool((lvl >= 2 or watch or sea) and a - now < 6 * 86400 and b > now - 6 * 3600))
     ne = peak is not None and peak[2] is not None and (peak[2] <= 100 or peak[2] >= 330)
-    name = "Nor'easter" if ne or (words and words.get("key") and re.search(r"coastal storm|nor'?easter", words["key"], re.I)) else "Storm"
-    w0, w1 = _when(a), _when(b)
-    out["name"] = name; out["title"] = f"{name}: {w0}" + ("" if w0 == w1 else f" into {w1}")
+    # it is called a storm when wind, rain or surf make it one, and a nor'easter when that wind comes off the ocean; else the water alone gives the headline
+    got = {h["k"]: h["level"] for h in H}; strong = max((got.get(q, 0) for q in ("wind", "rain", "surf")), default=0); said = bool(words and words.get("key") and re.search(r"coastal storm|nor'?easter", words["key"], re.I))
+    name = "Nor'easter" if said or (ne and (got.get("wind", 0) >= 1 or got.get("surf", 0) >= 2)) else "Storm" if strong >= 1 else "High water"
+    w0, w1 = _when(a), _when(b); head = next((h["head"] for h in H if h["k"] == "coast"), None)
+    out["name"] = name; out["title"] = head if name == "High water" and head and got.get("coast", 0) else f"{name}: {w0}" + ("" if w0 == w1 else f" into {w1}")
     do = []
     k = {h["k"]: h["level"] for h in H}
     if k.get("coast", 0) >= 1 or k.get("rain", 0) >= 2: do.append(f"Move cars off streets that flood before {_when(min((q['t'] for q in out['tides'] if q['s_hi'] >= 1), default=b))}.")

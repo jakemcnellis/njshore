@@ -51,6 +51,8 @@ STORM_SOURCES = [
     ("Beach surveys", "Airborne topobathy lidar of the oceanfront, ten surveys 2010-2022", "USACE JALBTCX, NOAA NGS, USGS via NOAA Digital Coast", "1 m", "https://registry.opendata.aws/noaa-coastal-lidar/"),
     ("Sand and dunes in storms", "Dunes days before and after Hurricane Sandy: EAARL-B lidar of 26 Oct and 1 to 5 Nov 2012, Data Series 767", "USGS", "1 m", "https://pubs.usgs.gov/ds/767/"),
     ("Sand and dunes in storms", "Every storm since 1991: waves at buoys 44025 and 44009, water at the Atlantic City gauge", "NOAA NDBC and CO-OPS", "hourly", "https://www.ndbc.noaa.gov/station_history.php?station=44025"),
+    ("Sand and dunes in storms", "A surf model was learnt on the Field Research Facility's beach surveys, waves and water levels at Duck, North Carolina, 2001 to 2026. It did well there and not in New Jersey, so the app shows only how it scored", "U.S. Army Corps of Engineers, Field Research Facility, Coastal and Hydraulics Laboratory", "70 lines, 21 storms tried", "https://frfdataportal.erdc.dren.mil/"),
+    ("Sand and dunes in storms", "Where the sandbars lie, every clear pass since 2017: contains modified Copernicus Sentinel data", "ESA Copernicus; worked out by this app", "about 0.6 mile of coast, every few days", "https://registry.opendata.aws/sentinel-2-l2a-cogs/"),
     ("Sand and dunes in storms", "Methods: Storm Erosion Index (Miller and Livermont 2008; its New Jersey record and thresholds, Lemke and Miller 2021), wave runup (Stockdon and others 2006), dune attack (Larson and others 2004)", "published papers; worked out by this app", "", "https://doi.org/10.3390/jmse9121428"),
     ("3-D waves", "Aerial photo on the beachfront, spring 2025. Source: NJ Office of Information Technology, Office of GIS. A derived product, not an original NJOGIS photo: recoloured so that dry sand matches, that day's water left out, cut and recompressed by this app", "New Jersey Statewide Digital Aerial Imagery Catalog on AWS, accessed December 25, 2026", "0.15 m, used at 0.5 m", "https://registry.opendata.aws/nj-imagery"),
     ("3-D waves", "Ground of the beachfront: USGS 3DEP lidar 2018 and 2019, USACE and NOAA topobathy lidar 2010 to 2022, the newest at every spot", "USGS; USACE and NOAA NGS via NOAA Digital Coast", "1 m", "https://registry.opendata.aws/noaa-coastal-lidar/"),
@@ -255,6 +257,9 @@ def fresh_list(have, checks):
     er = load(PATHS.web_data / "erosion.json")
     if er:
         add("erosion", "Storm", "Sand and dune forecast", "erosion", (er.get("meta") or {}).get("built"), "worked out")
+    bc = load(PATHS.web_data / "beach.json")
+    if bc and (bc.get("meta") or {}).get("built"):
+        add("beach", "Shoreline", "Beaches, dunes and sandbars, and the storm model", "beach", bc["meta"]["built"], "worked out")
     cu = load(PATHS.web_data / "currents.json")
     if cu:
         add("currents", "Water temperature", "Ocean currents, shore radars", "currents", cu.get("t"), "newest hour")
@@ -486,6 +491,12 @@ def main(argv=None):
             erosion.build(log); ok("erosion")
         except Exception as e:  # noqa: BLE001
             log("sand forecast FAILED", repr(e)[:200])
+    if todo & {"surf", "sand", "shoreline", "bars"} and all((PATHS.web_data / f"{n}.json").exists() for n in ("breaks", "survey", "front_now")) and (PATHS.cache / "beachfront/seats.json").exists():
+        from . import sandsim               # every street's beach, dune and sandbar of today, and the storms run over them (sandsim.py, sandtrack.py): after beachnow and erosion
+        try:
+            sandsim.build(log); ok("beach")
+        except Exception as e:  # noqa: BLE001 - the last one stays, with its own time on it
+            log("beach and storm model FAILED", repr(e)[:200])
     if "nexrad" in todo:        # the radar tab (radar.py), last so that its newest scan is as fresh as can be
         from . import radar
         try:

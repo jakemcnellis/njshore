@@ -12,12 +12,14 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 
 | Tab | What is in it |
 |---|---|
+| Today | One page for your beach: water, surf, sand, rain and wind, each opening its tab there |
+| Beach | 891 streets as they are now: beach width, dune and sandbar; how exposed each dune is against 697 storms since 1991; the coming days, five storms on record or one of your own run over the sand hour by hour, in cross-section and in 3-D |
 | 3-D | Stand at the water's edge of any of 955 streets, with the waves, tide, sun and clouds of the hour, or on a street block as deep in water as the forecast or a storm on record puts it |
 | Storm | Water level at twelve tide gauges for five days, four rivers hour by hour and when they are back in their banks, which street blocks it reaches and how deep, storm drains the bay comes up through, rain that cannot drain, ways out by road, fire houses and first aid squads that get cut off, a one-page field briefing with US National Grid positions |
 | Radar | NEXRAD scans as they come in, a forecast of the next 90 minutes, storms in 3-D from whole Level 2 scans that the page unpacks in the browser |
 | Surf | Breaker height, type and distance for 955 streets, checked against satellite passes |
 | Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
-| Shore, Seafloor, Satellite | Dune risk, beach width, sandbars, 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
+| Seafloor, Satellite | 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
 
 ![Two pictures from the 3-D tab: the beach at Beach Haven from a drone, and a street with the water set 2 ft above an ordinary high tide](site/icons/three.jpg)
 
@@ -30,7 +32,7 @@ Radar, water gauges and warnings are read by the page itself from NOAA and the N
 - `site/` is what gets served: one page (`index.html`), the map library, and the data that never change (ground, streets, buildings, photos, past storms). No server and no database.
 - `pipeline/mab_data/` holds the programs that read the open data and work out the forecasts. Python, with a few small C helpers.
 - `pipeline/run.py` runs them and packs the result for the page.
-- `store/` holds what the programs need but do not make: lidar ground, wave transfer tables, the satellite record of sandbars.
+- `store/` holds what the programs need but do not make: lidar ground, wave transfer tables, the satellite record of sandbars, buoys and tide gauge since 1991.
 - `.github/workflows/refresh.yml` runs all this on GitHub's machines and publishes the site; `pipeline/due.py` looks what is due. No key and no account is used anywhere.
 
 To run it yourself (Linux, Python 3.13, gcc):
@@ -42,6 +44,10 @@ python -m http.server -d site 8000
 ```
 
 After that, `python pipeline/run.py storm` takes about 6 minutes. A source that does not answer never stops a run: its layer keeps its last data.
+
+## How good the storm model for sand is
+
+`pipeline/mab_data/stormsand.c` planes a beach down hour by hour where the waves run, cuts the dune foot and moves the sandbar; the page runs the same code as WebAssembly. It was learnt on half of New Jersey's beaches in Hurricane Sandy (lidar of the days before and after) and tried on the other half, 374 streets: the ground is missed by 3.1 ft where "nothing changes" misses by 4.8, and the model is nearer on 93 % of them. It cuts front dunes down somewhat too often, and in ordinary storms it puts towns in order only weakly (r 0.37 against the state's inspections). Sandbars slide out in a storm by a rule learnt from satellite passes around 34 storms; on 10 later ones it missed the coast's mean move by 19 ft where "they stay" misses by 29. Experimental, and not for deciding whether to leave.
 
 ## Data and licences
 

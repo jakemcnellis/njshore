@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt, json, time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 
@@ -31,6 +32,10 @@ REPORTS = [(38, 100, 20, "Holgate: major erosion, dune cliffs up to 20 ft, waves
            (574, 585, 3, None, None, None), (586, 598, 6, "Ortley Beach: dune cliffs up to 6 ft from 4th Avenue on, after the September storm", "2026-09-30", _S), (599, 687, 3, None, None, None), (688, 709, 4, "Mantoloking: dune cliffs at Downer Avenue after the September storm, height not known here", None, _S),
            (710, 729, 8, "Bay Head: major erosion in September, dune cliffs up to 8 ft", "2026-09-30", _S), (730, 763, 2, None, None, None), (764, 788, 3, None, None, None), (789, 849, 2, None, None, None), (850, 880, 3, None, None, None),
            (881, 888, 15, "Atlantic City, inlet to Steel Pier: major erosion, dunes cut into cliffs up to 15 ft", "2026-11-30", _N), (889, 954, 20, "Brigantine: dune cliffs up to 20 ft in September, up to 15 ft of dune lost again at Thanksgiving", "2026-09-30", _N)]
+
+# what newspapers reported later: first and last street, what, when, link
+_A = "https://pressofatlanticcity.com/news/local/news/local/weather/article_6fd716c0-6df7-432b-9bf1-a757e7b90c1d.html"
+NEWS = [(38, 100, "Holgate was hit hard again on December 28, in the fourth storm since late September", "2026-12-29", _A), (889, 954, "the damaged promenade in Brigantine lost more on December 28", "2026-12-29", _A)]
 
 
 def rows(L): return np.arange(0, L.nt * F.TL, ROW) + ROW / 2
@@ -87,15 +92,21 @@ def foam(since, log=print):
     A = np.stack(A); return np.nanmean(A, 0), np.isfinite(A).sum(0), D
 
 
+def lean(name, s):
+    """How far seaward of the lasers' mean high water the satellites draw theirs along a strip, metres (static_shoreoffset.json, as weekly.py takes it off: 22 m in the middle).
+    Until 2027-01-01 it was not taken off here, and the 3-D beaches stood that much too wide."""
+    off = json.loads(Path(__file__).with_name("static_shoreoffset.json").read_text())["off"]; R = json.load(open(F.D / "seats.json")); q = sorted((float(v[1]), float(off[int(k)])) for k, v in R.items() if v[0] == name and int(k) < len(off)); return np.interp(s, *zip(*q)) if q else np.zeros(len(s))
+
+
 def edge(log=print, tau=12.0, window=36):
-    """The water's edge now (mean high water, m from the strip's line) at the satellite's own lines, and how it stood in summer."""
+    """The water's edge now (mean high water, m from the strip's line) at the satellite's own lines, and how it stood in the last summer that is over (or, from July on, this one)."""
     out = {}
     for f, segs in ((PATHS.web_data / "sat_shorelines.json", ("lbi", "bar", "man")), (PATHS.cache / "replay_ac/sat_shorelines.json", ("abs", "bri"))):
         d = json.load(open(f)); a, b, c = (np.array([t[k] for t in d["transects"]]) for k in "abc"); k = F.kx(c[:, 1]); u = np.c_[(b[:, 0] - a[:, 0]) * k, (b[:, 1] - a[:, 1]) * F.KY]; u /= np.hypot(*u.T)[:, None]; X = np.array([[np.nan if v is None else v for v in r] for r in d["x"]], float); T = np.array([dt.datetime.fromisoformat(q.replace("Z", "+00:00")).timestamp() / 86400 for q in d["dates"]]); now = T.max()
         for n in segs:
             L = F.Line(n); s0, n0 = L.sn(c[:, 0], c[:, 1]); s1, n1 = L.sn(c[:, 0] + u[:, 0] * 50 / k, c[:, 1] + u[:, 1] * 50 / F.KY); i = np.flatnonzero((np.abs(n0) < 260) & (s0 > 5) & (s0 < L.len - 5) & (n1 - n0 > 35)); i = i[np.argsort(s0[i])]; P = n0[i] + (n1 - n0)[i] / 50 * X[:, i]
             m = T >= now - window; last = P[m]; mid = np.nanmedian(P[T >= now - 75], 0); last = np.clip(last, mid - 30, mid + 30); w = np.exp(-(now - T[m]) / tau)[:, None] * np.isfinite(last); x = np.where(w.sum(0) > .25, np.nansum(np.nan_to_num(last) * w, 0) / np.maximum(w.sum(0), 1e-6), mid); eff = w.sum(0) ** 2 / np.maximum((w ** 2).sum(0), 1e-9)
-            y = dt.datetime.fromtimestamp(now * 86400, UTC).year; day = lambda q: dt.datetime.fromisoformat(q).replace(tzinfo=UTC).timestamp() / 86400; su = np.nanmedian(P[(T >= day(f"{y}-06-15")) & (T < day(f"{y}-09-22"))], 0); sp = np.nanmedian(P[(T >= day("2025-01-15")) & (T < day("2025-04-20"))], 0); out[n] = dict(s=s0[i], x=x, eff=eff, summer=su, y25=sp, last=dt.datetime.fromtimestamp(now * 86400, UTC).strftime("%Y-%m-%dT%H:%MZ"), n=int(m.sum()))
+            y = dt.datetime.fromtimestamp(now * 86400, UTC); y = y.year - (y.month < 7); day = lambda q: dt.datetime.fromisoformat(q).replace(tzinfo=UTC).timestamp() / 86400; su = np.nanmedian(P[(T >= day(f"{y}-06-15")) & (T < day(f"{y}-09-22"))], 0); sp = np.nanmedian(P[(T >= day("2025-01-15")) & (T < day("2025-04-20"))], 0); le = lean(n, s0[i]); out[n] = dict(s=s0[i], x=x - le, eff=eff, summer=su - le, y25=sp - le, last=dt.datetime.fromtimestamp(now * 86400, UTC).strftime("%Y-%m-%dT%H:%MZ"), n=int(m.sum()))
     return out
 
 
@@ -132,7 +143,7 @@ def bars(Fm, n_, x1, S):
     A = gaussian_filter(np.nan_to_num(np.where(n_ > 0, Fm, 0)), (1.6, 1.2)); P = np.full((len(S), 2), np.nan); W = np.zeros((len(S), 2))
     for r in range(len(S)):
         if not np.isfinite(x1[r]): continue
-        a = A[r]; i = np.flatnonzero((N > x1[r] + 22) & (N < x1[r] + 330)); pk = [k for k in i[1:-1] if a[k] >= a[k - 1] and a[k] > a[k + 1] and a[k] > .012]; got = []
+        a = A[r]; i = np.flatnonzero((N > x1[r] + 44) & (N < x1[r] + 350)); pk = [k for k in i[1:-1] if a[k] >= a[k - 1] and a[k] > a[k + 1] and a[k] > .012]; got = []
         for k in sorted(pk, key=lambda k: -a[k]):
             lo = min(a[min(k, g):max(k, g) + 1].min() for g in got) if got else 0
             if not got or (a[k] - lo > .008 and all(abs(N[k] - N[g]) > 45 for g in got)): got.append(k)
@@ -172,7 +183,7 @@ def build(log=print):
         for i, (a, b, h, txt, when, link) in enumerate(REPORTS):
             v = [seat[q][1] for q in range(a, b + 1) if q in seat]
             if v: m = (S >= min(v) - 50) & (S <= max(v) + 50); H[m] = h * .3048; kind[m] = i
-        H = smooth(H, np.ones(len(S)), 4); wid = smooth(x1 - U["toe"], np.ones(len(S)), 6); full = 1 / (1 + np.exp((wid - 42) / 7)); rng = np.random.default_rng(5); wob = smooth(rng.standard_normal(len(S)), np.ones(len(S)), 4) * 3.2; h = H * np.clip(.12 + .88 * full + .10 * wob, 0, 1); nc = np.full(len(S), np.nan); zb = np.full(len(S), np.nan); hh = np.zeros(len(S)); n = U["n"]
+        H = smooth(H, np.ones(len(S)), 4); wid = smooth(x1 - U["toe"], np.ones(len(S)), 6); full = 1 / (1 + np.exp((wid - 20) / 7)); rng = np.random.default_rng(5); wob = smooth(rng.standard_normal(len(S)), np.ones(len(S)), 4) * 3.2; h = H * np.clip(.12 + .88 * full + .10 * wob, 0, 1); nc = np.full(len(S), np.nan); zb = np.full(len(S), np.nan); hh = np.zeros(len(S)); n = U["n"]
         for r in range(len(S)):
             if not (np.isfinite(U["toe"][r]) and np.isfinite(x1[r]) and h[r] > .35): continue
             z = U["Z"][r]; cand = np.flatnonzero((n <= U["toe"][r] + 6) & (n >= U["crest"][r] - 6)); foot = np.minimum(MHW + .052 * np.maximum(x1[r] - n[cand], 6), 2.7); drop = z[cand] - foot; ok = np.flatnonzero(drop >= h[r])

@@ -162,5 +162,15 @@
   "fixed": true,
   "size": 572222,
   "sha": "e98734a4c7d2355f"
+ },
+ "beach.tar": {
+  "parts": [
+   "beach.tar.xz"
+  ],
+  "enc": "tar",
+  "fixed": true,
+  "size": 12625920,
+  "files": 127,
+  "sha": "06faa15dddc49a8b"
  }
 }
