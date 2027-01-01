@@ -57,8 +57,17 @@ def buoy(sta, y0=None, y1=None, log=print):
     d = pd.concat(out).set_index("t").sort_index(); return d[~d.index.duplicated()].resample("1h").first()
 
 
+_LEVEL = {}
+
+
 def level(y0=1986, y1=None, log=print):
-    """Atlantic City's hourly water level over mean sea level (m), cached by year."""
+    """Atlantic City's hourly water level over mean sea level (m), cached by year. Asked for once in ten minutes, however many steps want it."""
+    k = (y0, y1); t = time.time()
+    if k not in _LEVEL or t - _LEVEL[k][0] > 600: _LEVEL[k] = (t, _level(y0, y1, log))
+    return _LEVEL[k][1].copy()
+
+
+def _level(y0, y1, log):
     from .net import get
     DIR.mkdir(parents=True, exist_ok=True); out = []; now = pd.Timestamp.utcnow()
     for y in range(y0, (y1 or now.year) + 1):
