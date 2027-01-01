@@ -13,7 +13,7 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 | Tab | What is in it |
 |---|---|
 | Today | One page for your beach: water, surf, sand, rain and wind, each opening its tab there |
-| Beach | 891 streets as they are now: beach width, dune and sandbar; how exposed each dune is against 697 storms since 1991; the coming days, five storms on record or one of your own run over the sand hour by hour, in cross-section and in 3-D |
+| Beach | 891 streets as they are now: beach width, dune and sandbar; how exposed each dune is against 697 storms since 1991; the coming days, five storms on record or one of your own run over the sand hour by hour, in cross-section and in 3-D; and ten years of every beach: when sand was pumped, how much of it is left, whether it has ever been narrower |
 | 3-D | Stand at the water's edge of any of 955 streets, with the waves, tide, sun and clouds of the hour, or on a street block as deep in water as the forecast or a storm on record puts it |
 | Storm | Water level at twelve tide gauges for five days, four rivers hour by hour and when they are back in their banks, which street blocks it reaches and how deep, storm drains the bay comes up through, rain that cannot drain, ways out by road, fire houses and first aid squads that get cut off, a one-page field briefing with US National Grid positions |
 | Radar | NEXRAD scans as they come in, a forecast of the next 90 minutes, storms in 3-D from whole Level 2 scans that the page unpacks in the browser |
@@ -48,6 +48,10 @@ After that, `python pipeline/run.py storm` takes about 6 minutes. A source that 
 ## How good the storm model for sand is
 
 `pipeline/mab_data/stormsand.c` planes a beach down hour by hour where the waves run, cuts the dune foot and moves the sandbar; the page runs the same code as WebAssembly. It was learnt on half of New Jersey's beaches in Hurricane Sandy (lidar of the days before and after) and tried on the other half, 374 streets: the ground is missed by 3.1 ft where "nothing changes" misses by 4.8, and the model is nearer on 93 % of them. It cuts front dunes down somewhat too often, and in ordinary storms it puts towns in order only weakly (r 0.37 against the state's inspections). Sandbars slide out in a storm by a rule learnt from satellite passes around 34 storms; on 10 later ones it missed the coast's mean move by 19 ft where "they stay" misses by 29. Experimental, and not for deciding whether to leave.
+
+## How good the ten years of beach width are
+
+The water's edge comes from every clear Sentinel-2 pass since January 2017 (about 640 from Manasquan to Little Egg Inlet, 590 from Brigantine to Longport), with the tide taken off and put together by the month. Looked through without knowing of any job, that record finds 12 of the 13 sand-pumping jobs reported since 2017, and 1 of its 26 finds belongs to no job we know of. Against laser surveys of 2017 to 2022 it tells how a street's beach changed from one survey to the next with a typical miss of 23 ft north of Little Egg Inlet and 37 ft around Atlantic City, where the sand is flatter. One month on one street can be off by more. Width is not volume: pumped sand that has gone into the shallows still breaks waves.
 
 ## Data and licences
 

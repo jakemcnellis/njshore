@@ -249,6 +249,10 @@ def build(log=print):
                x0=I(G(lambda q: q["xw"])), toe=I(G(lambda q: q["toe"])), zt=I(G(lambda q: q["zt"]), 100), xc=I(G(lambda q: q["xc"])), zc=I(G(lambda q: q["zc"]), 100), e0=I(G(lambda q: q["e0"]), 10), e1=I(G(lambda q: q["e1"]), 10), wid=I(G(lambda q: wid(q["z1"], q["zt"])), 3.28084), xb=I(G(lambda q: q["xb"][2])), xd=I(G(lambda q: q["xb"][1])), xs=I(G(lambda q: q["xb"][0])), eb=I(G(lambda q: q["eb"])), ub=I(G(lambda q: q["usual"])), n0=I(G(lambda q: q["n0"]), 10), sl=I(G(lambda q: q["sl"]), 1000),
                low=[int(L[k]["low"]) for k in ks], lost=I(M[:, 0], .3987 * 10), cut=I(M[:, 2], 3.28084), cls=[int(v) for v in cls[ks]], exp=dict(reach=[int(v) for v in cnt[0, 0][ks]], hard=[int(v) for v in cnt[0, 1][ks]], over=[int(v) for v in cnt[0, 2][ks]], reach0=[int(v) for v in cnt[1, 0][ks]], hard0=[int(v) for v in cnt[1, 1][ks]]), sim=sims, F=Fw,
                hist=dict(t0=str(grid[0].date()), step=15, n=len(grid), lat=la, v=b64(np.clip(np.round(HT["x"]), -127, 127).astype(np.int8)), e=int(round(float(HT["e"][-1].mean()))), mean=I(HT["x"].mean(1))))
+    try:                                                                       # ten years of the water's edge
+        from . import longrun as LR
+        g = LR.streets(ks, B, log); g["v"] = b64(g["v"]); g["npass"] = LR.npass(); g["test"] = LR.TEST; out["long"] = g
+    except Exception as e: log("the ten years FAILED:", repr(e)[:200])              # noqa: BLE001 - the tab stands without them
     from .beachnow import NEWS, REPORTS
     out["rep"] = [list(q) for q in REPORTS if q[3]]; out["news"] = [list(q) for q in NEWS]
     f = PATHS.web_data / "beach.json"; f.write_text(json.dumps(out, separators=(",", ":"))); log(f"beach.json {f.stat().st_size / 1e3:.0f} KB, {len(ks)} streets, {time.time() - t0:.0f} s; exposure {np.bincount(np.clip(cls[ks], 0, 3), minlength=4).tolist()}"); return out
