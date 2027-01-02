@@ -36,4 +36,5 @@ jobs:
           if [ $(( $(date +%s) - AT )) -lt 600 ]; then echo "The environment clock has no wait timer yet, so the chain ends here."; exit 0; fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml/dispatches" -f ref=main -f 'inputs[kind]=knock'
           if [ "$(date -u +%u%H)" = 108 ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/record.yml/dispatches" -f ref=main; fi      # the weekly record, Mondays after 8 UTC
+          case "$(date -u +%H)" in 07|19) gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/hrrrcast.yml/dispatches" -f ref=main || true ;; esac      # the HRRRCast log (research/hrrrcast), twice a day
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/clock.yml/dispatches" -f ref=main
