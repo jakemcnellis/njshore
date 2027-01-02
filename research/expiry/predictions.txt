@@ -1,0 +1,45 @@
+EXPIRY DATES, WINTER AND RAIN - predictions written 2 Jan 2027, before any of these numbers was computed
+Why: the summer test (F6) found that halving the size of a wind pattern about halves the time its forecast lasts (factor 0.52, GFS and HRRR joined). Before expiry dates go on maps, the same must hold in winter, at the ground and for rain.
+How: for each size (east-west wavelength, octaves from 20 km to 10,000 km) the forecast is HALF WRONG when its mean squared error reaches half of its ceiling (energy of forecast plus truth, the usual pattern removed). At that point showing that size makes the map worse than leaving it out.
+ Between lead times straight lines, from no error at hour 0. Factor per halving = the average (geometric) step from the largest size to the smallest. Joined = HRRR below 640 km, GFS from 640 km up. Intervals: 1,000 resamplings of the starts.
+ Winter = December to February, summer = June to August.
+THE RULE FOR THE MAPS: expiry dates go on if the joined factor lies between 0.45 and 0.65 for ground wind and for rain, in winter and in summer, and F17a holds.
+
+F12 WINTER, JET LEVEL (250 hPa). As F6: GFS 1 degree, 30-60N, all longitudes, every 2nd day, five winters 2021-22 to 2025-26 and December 2026, to day 10; HRRR 30 starts, three winters, to 48 h, judged by the 1-h forecast of the run an hour before.
+ F12a joined factor 0.45 to 0.65.  F12b winter lasts longer than summer at 1,280-2,560 and at 2,560-5,120 km.  F12c at 80-320 km the HRRR lasts at least 1.3 times as long as in summer.
+F13 GROUND WIND (10 m), what a wind map shows. Same, usual pattern of each start hour and lead removed at every point; HRRR 40 starts a season (00 and 12 UTC).
+ F13a joined factor 0.45 to 0.65 in winter.  F13b the same in summer.  F13c at 80-320 km ground wind lasts at least 1.3 times as long as jet-level wind of the same season (hills and coast pin it).
+F14 RAIN, cube root of the amount (so that a few downpours do not decide everything). GFS 6-h rain on the same circles, judged by the first 6 hours of a later run; HRRR 1-h rain, Nebraska to New Jersey, judged by hour 2 of a later run. Then both against NOAA's radar-and-gauge rain (MRMS, 6-h, Nebraska to New Jersey).
+ F14a joined factor 0.45 to 0.65 in winter.  F14b the same in summer.  F14c rain expires sooner than ground wind at every size from 80 to 2,560 km in winter.  F14d winter rain lasts at least 1.5 times as long as summer rain at 160-640 km.
+ F14e against radar, the HRRR's 6-h rain is more than half wrong from its first 6 hours on for sizes under 80 km, in both seasons.  F14f against radar, the GFS at 320-640 km is half wrong between 24 and 72 h in winter.
+F15 NOR'EASTERS. Lows of 1000 hPa or less off the coast (36-43N, 76-66W), November to March, GFS 00 and 12 UTC runs, 1 to 10 days ahead, judged by the GFS analysis.
+ F15a a low is on the map within 200 miles of the right place, at the right hour, for at least half of the storms 4 days ahead, and for less than half 7 days ahead.  F15b of the lows the map shows there 7 days ahead, fewer than one in three has a low within 300 miles at that hour.
+F16 THE JERSEY SHORE, INSTRUMENTS. GFS 10-m wind against Sandy Hook, JFK, Atlantic City airport and Cape May airport (to August 2025); GFS daily rain against NOAA gauges at the shore's airports.
+ F16a winter wind is half wrong between day 4 and day 7.  F16b winter rain between day 3 and day 6.  F16c summer rain before day 3.
+F17 YEARS NOT USED. Dates learnt on the seasons before summer 2024, tried on the seasons since.
+ F17a GFS ground wind and rain: for every size above 640 km the later half-life is within 20 percent of the earlier one, in winter and summer.  F17b leaving out of the HRRR's 6-h rain maps, 24 to 48 hours ahead, every size past its date cuts the miss against radar by at least 5 percent.
+
+SCORED 2 Jan 2027, after all runs.
+F12a held (0.56).  F12b held (120 against 118 h and 186 against 177 h; the first gap is inside the error).  F12c held (2.1 and 1.33 times as long).
+F13a FAILED (0.82).  F13b held (0.56).  F13c held (winter 11 times and more, summer 1.4 and 1.6 times).
+F14a held (0.54).  F14b held (0.55; the smallest sizes are wholly wrong at the first hour measured, 2.5 h, so their true time may be shorter; at 15 to 30 minutes the factor would be 0.45 to 0.49).  F14c held.  F14d FAILED (1.46 times at 160-320 km, 4.1 times at 320-640 km; 1.5 needed in both).  F14e held (winter 0.95 and 0.89 of the ceiling, summer 0.98 and 0.94).  F14f FAILED (18 h; 37 h with size measured in both directions).
+F15a FAILED, narrowly (30 of 61 storms 4 days ahead = 49 percent; 26 percent 7 days ahead).  F15b FAILED (36 of 99 = 36 percent).
+F16a held (6.4 days, 5.8-6.9).  F16b FAILED (6.3 days, 5.8-6.9).  F16c FAILED (3.8 days, 2.4-4.2).
+F17a held (largest change 6 percent).  F17b held (miss 11 percent smaller in winter, 25 percent in summer).
+TOTAL: 19 parts, 12 held, 7 failed.  THE RULE FOR THE MAPS is not met, because of F13a.
+Not planned, looked at afterwards: size measured in both directions, ground wind by region, a round blur in place of the sharp filter, 6-h rain at a spot in New Jersey, the gain in plain millimetres.
+
+ADDED 2 Jan 2027, 07:56 UTC, before any F18 number was computed.
+Why: on the site's own grid the blur of F17b cuts the miss by 18 percent in winter and 33 in summer, but its maps hold too little rain (summer mean 0.30 mm where radar had 0.97). Part of the gain in F17b came from that. So the site gets a chance instead of a smoothed amount.
+F18 CHANCE MAP. Storm model (HRRR), 6-h rain, site grid (34.5-43.5 N, 80.5-68.5 W, within 180 km of a radar). Chance of 0.1 in or more at a spot = the share of the model's map round that spot with 0.1 in or more, weighted by the same round blur (width = a share of the size that is past its date at that hour; the share, one of 0.25, 0.5, 0.75, 1, is picked on the first seasons by the Brier score). Tried on the later seasons: winter, spring, summer, fall, 6 to 48 hours ahead.
+ F18a the Brier score is at least 10 percent better than that of the raw map read as yes or no, in every season.
+ F18b in every step of ten points that holds at least 1 percent of the map, what happened is within 10 points of what was said, all seasons together.
+ F18c the same chance for 1 in or more beats the raw map's yes or no, in summer.
+ The chance map goes on the site if F18a and F18b hold; 1 in only if F18c holds as well.
+
+SCORED F18, 2 Jan 2027. 198 runs since summer 2024, 1,584 maps. Width picked on the first seasons: the whole size past its date.
+ F18a held. Brier score against the plain map read as yes or no: winter -35 percent (-38 to -32), spring -38, summer -38, fall -37.
+ F18b held. Said and was, steps of ten points, all seasons: 6-7, 17-17, 27-27, 37-36, 47-45, 57-56, 67-66, 77-75, 87-84, 97-92.
+ F18c held. 1 in or more, summer: -50 percent. But it ran high (16 percent said, 9 came).
+ TOTAL with F12 to F17: 22 parts, 15 held, 7 failed.
+Not planned, done afterwards: chances of 1 in taken times 0.69, learnt on the first seasons (later seasons: 5-4, 16-14, 27-32; higher ones too rare to judge); scores against saying the average every time (0.1 in: 27 to 57 percent better; 1 in: 5 to 12 percent better).
