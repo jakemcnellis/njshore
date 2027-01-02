@@ -3009,7 +3009,7 @@ function w3Lines() {                              // past lidar surveys along th
 }
 // opens at once and says what it is waiting for: whoever taps early must not be sent away. k: the street, or a function that finds it
 async function openWaves3d(k, o = {}) {
-  w3DOM(); const tok = ++W3.tok, el = $('#w3'); W3.t0 = performance.now(); W3.told = 0; W3.lite = 0; stStop(); cancelAnimationFrame(W3.raf); if (W3.tank) { W3.tank.free(); W3.tank = null; } TW.tok++; if (W3.g && W3.g.F) { twDrop(); frFree(W3.g.F); W3.g = null; } TW.L = TW.B = null; TW.run = TW.play = TW.want = false;
+  w3DOM(); const tok = ++W3.tok, el = $('#w3'); W3.t0 = performance.now(); W3.told = 0; paceOpen(); W3.lite = PC.l > 1 ? 1 : 0; stStop(); cancelAnimationFrame(W3.raf); if (W3.tank) { W3.tank.free(); W3.tank = null; } TW.tok++; if (W3.g && W3.g.F) { twDrop(); frFree(W3.g.F); W3.g = null; } TW.L = TW.B = null; TW.run = TW.play = TW.want = false;
   Object.assign(W3, { cp: null, on: true, bare: false, paused: false, info: false, g: null, sea: null, facts: null, C: null, sheet: false, at: null, lt: null, pins: null, last: 0, scale: N3.best || (innerWidth < 760 ? Math.min(1, 1.5 / Math.min(devicePixelRatio || 1, 3)) : 0), sh: null }); el.classList.remove('clean'); el.hidden = false; document.body.classList.add('in3d'); $('#w3n').textContent = '3-D waves'; $('#w3s').textContent = 'New Jersey shore'; $('#w3b').innerHTML = '<p class="note" style="margin:0">Fetching this week\'s surf…</p>'; $('#w3l').innerHTML = ''; w3Msg('Loading the surf forecast…');
   try {
     if (!DATA.breaks) await ensureBreaks(); if (tok !== W3.tok) return; const B = DATA.breaks; if (!B) throw new Error('the surf forecast did not arrive. Check the connection'); if (typeof k === 'function') k = await k(); if (tok !== W3.tok) return; if (!(k >= 0)) k = w3Nearest();
@@ -3405,6 +3405,31 @@ function n3Sky() {
   C.sky(n3Air(L, q, yaw)); N3.dark = L.night; C.wait = 1; C.sv = null;
   const mw = (.003 + .00512 * Math.min(L.wind, 34) * .5144); N3.cc = [.26, .38, .36].map(v => Math.sqrt(v * mw / .01));
 }
+// ================= a steady pace: the 3-D beach on a phone that is warm or saving its battery (phase 19) =================
+// Until January 2, 2027 a phone that fell under 20 frames a second lost the good light after a few minutes, and with it the clock of the live beach. Now the picture gives way in steps that
+// hardly show: fewer points of water and ground, foam and sky at half the work, and the water never runs more than 45 ms a frame. The plain view comes only after 8 seconds under 9 frames a second.
+const PC = { l: innerWidth < 760 ? 2 : 0, m: .033, n: 0, bad: 0, good: 0, off: false };
+const PCS = [[420, 620], [300, 470], [216, 336], [160, 244]];                          // points of the water: across the view, toward the horizon
+const PCG = [[4, 2, 1, 4, 120, 1, 2, 4, 8], [4, 2, 1, 4, 120, 1, 2, 4, 8], [7, 3, 1.5, 6, 84, 1.5, 3, 6, 10], [10, 4, 2, 8, 64, 2, 5, 9, 14]];      // metres between points of the ground: back, before the dune, dune and beach, sea; along the shore out to so far
+function paceGround(F) {
+  const q = PCG[PC.l], X = [], Y = [], c = Math.round(F.s0 - F.sA), H = F.H; for (let x = .5; x < FW; x += x < 160 ? q[0] : x < 228 ? q[1] : x < 396 ? q[2] : q[3]) X.push(x); X.push(FW - .5);
+  for (let j = 0; j < H; ) { Y.push(F.y0 + j + .5); const a = Math.abs(j - c); j += a < q[4] ? q[5] : a < q[4] * 2.25 ? q[6] : a < q[4] * 4.2 ? q[7] : q[8]; } Y.push(F.y0 + H - .5); return [X, Y];
+}
+function paceStep(say) {
+  PC.l++; PC.n = 0; PC.bad = 0; const gl = W3.gl, F = W3.g && W3.g.F, S = N3.S, s = W3.sh; if (s) { s.c = Math.max(s.c, .8); s.t = 0; } W3.scale = Math.max(W3.scale, .6); W3.lite = PC.l > 1 ? 1 : 0;
+  if (S && S.m) { gl.deleteVertexArray(S.m.v); S.m = null; } if (F && F.mesh && F.gl === gl) { const o = F.mesh; gl.deleteVertexArray(o.v); gl.deleteBuffer(o.b); gl.deleteBuffer(o.i); F.mesh = frMesh(gl, ...paceGround(F)); } if (window.mabDiag && say) mabDiag('3-D lighter', '', { level: PC.l, ms: Math.round(PC.m * 1000) });
+}
+// once a frame; false when this frame already belongs to the plain view
+function pace(d) {
+  const q = PC; if (q.off) return true; q.m += (d - q.m) * .05; q.n++; const lo = q.l > 2 ? .34 : .5; sharp(W3, d, lo, 1); const s = W3.sh, low = W3.scale < lo + .03; if (s.b > .034) s.b = .034; if (q.n < 30) return true;      // every phone can do 30 frames a second: slower is not its pace, it is too much work
+  if (q.l < 3 && (low && s.m > .042 || q.m > .1)) { paceStep(true); return true; }
+  if (d > .11 && q.n % 30 === 0 && W3.scale > lo) W3.scale = Math.max(lo, W3.scale * .84);      // so slow that the sharpness control looks away
+  q.good = s.m < s.b * 1.1 ? q.good + d : 0; if (q.good > 30 && s.c < 1) { s.c = Math.min(1, s.c * 1.1); q.good = 0; }      // the phone has cooled down: try a little sharper again
+  q.bad = q.l > 2 && W3.scale < .36 && q.m > .11 ? q.bad + d : 0; if (q.bad < 8 || N3.slow) return true;
+  N3.slow = 1; N3.ok = false; TW.play = TW.run = false; toast('This phone is too slow for the good light right now; showing the plain view. Close 3-D and open it again to try once more.'); if (window.mabDiag) mabDiag('3-D light too slow', '', { ms: Math.round(q.m * 1000) }); return false;
+}
+// a beach opened anew gets the good light again, at its lightest
+const paceOpen = () => { PC.n = 0; PC.bad = 0; PC.m = .033; if (N3.slow && N3.C) { N3.slow = 0; N3.ok = true; PC.l = 3; } };
 // ---- set up with every new beach, hour or storm
 function n3Start() {
   const gl = W3.gl, g = W3.g, s = W3.sea; if (!n3Can(gl)) return; if (N3.S) N3.S.free(); N3.S = Shore(gl, N3.C, { g, LV: s.sea, hs: s.hs, run: Math.max(.5, s.top - s.sea), d: .2, nx: 384, ny: 512, y: g.Ly / 2 }); N3.ph = 0; N3.t1 = 0; N3.st = 0; n3Sky(); frStart();
@@ -3425,12 +3450,12 @@ function n3Frame(now, d) {
     const a = W3.spin0; t.dt = W3.dt0; t.step(Math.max(1, Math.min(Math.round(N3.per = d < .034 ? Math.min(170, Math.max(4, N3.per) * 1.3) : N3.per * .8), Math.ceil((W3.spin - t.t) / t.dt)))); w3Msg(`Ten minutes of waves… ${Math.round(100 * (t.t - a) / (W3.spin - a))}%`); if (t.t - W3.tq > 1.5) { W3.tq = t.t; w3Measure(); } if (t.t >= W3.spin) { w3Msg(''); W3.spin0 = 0; N3.ph = 1; n3Hand(); N3.t2 = now; N3.t0 = t.t; N3.per = .05; w3UI(); }
   } else if (!W3.paused) {
     if (Math.abs(t.t - N3.ts) > .4) { n3Hand(); N3.t2 = now; N3.t0 = t.t; N3.ph = 1; N3.per = .05; return; }
-    W3.fd = W3.fd * .9 + d * .1; const n = Math.min(8, Math.max(1, Math.ceil(W3.fd / W3.dt0))); t.dt = Math.min(W3.dt0, W3.fd / n); t.step(n); n3Move(t.dt * n); if (now - W3.tm > 900) { W3.tm = now; w3Ask(); } w3Take();
-    if (!W3.told && t.t > N3.t0 + 12) { W3.told = 1; if (window.mabDiag) mabDiag('3-D runs', '', { v: 13, fps: Math.round(1 / Math.max(.001, W3.fd)), scale: +W3.scale.toFixed(2), wait: Math.round((performance.now() - W3.t0) / 1000) }); }
-    sharp(W3, d, .34, 1); if (W3.scale < .36 && W3.sh.m > .05 && !N3.slow) { N3.slow = 1; N3.ok = false; toast('This phone is slow at the new light; showing the plain view.'); if (window.mabDiag) mabDiag('3-D light too slow', '', { ms: Math.round(W3.sh.m * 1000) }); return; }
+    W3.fd = Math.min(.045, W3.fd * .9 + d * .1); const n = Math.min(8, Math.max(1, Math.ceil(W3.fd / W3.dt0))); t.dt = Math.min(W3.dt0, W3.fd / n); t.step(n); n3Move(t.dt * n); if (now - W3.tm > 900) { W3.tm = now; w3Ask(); } w3Take();
+    if (!W3.told && t.t > N3.t0 + 12) { W3.told = 1; if (window.mabDiag) mabDiag('3-D runs', '', { v: 19, level: PC.l, fps: Math.round(1 / Math.max(.001, PC.m)), scale: +W3.scale.toFixed(2), wait: Math.round((performance.now() - W3.t0) / 1000) }); }
+    if (!pace(d)) return;
   }
   if (TW.want && N3.ph === 2 && TW.L && !W3.paused) { TW.want = false; twPlay(); }
-  if (N3.ph === 2 && W3.C.look) { if (C.jobs) { if (C.work(1)) C.sv = null; } else if (N3.look != null && Math.abs(N3.look - W3.C.yaw) < .05) C.turn(W3.C.yaw * D2R); N3.look = W3.C.yaw; }
+  if (N3.ph === 2 && W3.C.look) { if (C.jobs) { if ((PC.l < 2 || (N3.odd = !N3.odd)) && C.work(1)) C.sv = null; } else if (N3.look != null && Math.abs(N3.look - W3.C.yaw) < .05) C.turn(W3.C.yaw * D2R); N3.look = W3.C.yaw; }
   n3Draw(now);
 }
 function n3Draw(now) {
@@ -3445,7 +3470,7 @@ function n3Draw(now) {
   const vis = N3.vis = C.ready ? (C.sv = C.sv ?? C.sunAt()) : 1, expo = L.key / Math.max(C.lum, 1e-6), com = { cam: eye, expo, T, vis: L.vis, glare: L.night ? .5 : 1, sunVis: vis, amb: C.E.map(v => v * (1.12 + .38 * clamp((14 - L.el) / 12, 0, 1))) }; N3.expo = expo;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(C.vao); C.bind(); cnSet(gl, C.P.bg, { ...C.lib(), IV, ...com, disc: .0047 * 1.5 }); gl.drawArrays(gl.TRIANGLES, 0, 3);
   const small = innerWidth < 760, ph = W3.phT && W3.ph ? { t: W3.phT, wf: W3.ph.wf, a: g.land + g.xt - (g.dune ? 5 : 18), b: g.land + g.xt + (g.dune ? 7 : 6) } : null, lc = W3.ph && W3.ph.land ? W3.ph.land.map(v => (v / .9) ** 1.9 * .8) : null;
-  S.draw({ ...com, VP, eye, yaw, span, rr: [r0, Math.max(75, r0 * 22)], st: [N3.st, near ? 1e7 : S.L / 2 - 2, S.ys + S.L / 2], w: W, c: N3.cc, cW: W3.cW, cP: W3.cP, nC: t.comps.length, sand: [.50, .415, .295], wind: L.wind, hs: W3.sea.hs, mesh: small ? [300, 470] : [420, 620], muck: .8, foam: W3.Fo.t[W3.Fo.a], fx: W3.Fo.fx, photo: ph, landc: lc });
+  S.draw({ ...com, VP, eye, yaw, span, rr: [r0, Math.max(75, r0 * 22)], st: [N3.st, near ? 1e7 : S.L / 2 - 2, S.ys + S.L / 2], w: W, c: N3.cc, cW: W3.cW, cP: W3.cP, nC: t.comps.length, sand: [.50, .415, .295], wind: L.wind, hs: W3.sea.hs, mesh: PCS[PC.l], muck: .8, foam: W3.Fo.t[W3.Fo.a], fx: W3.Fo.fx, photo: ph, landc: lc });
   // houses and beach grass
   const Ly = g.Ly, copies = near ? [0, -1, 1] : [0, -1, 1, -2, 2], obj = { ...C.lib(), ...com, VP, zx: 1, raw: 0, haveSh: 0, uSh: 15, LM: VP, dusk: L.dusk, clip: -99, uPh: 14, phx: ph ? [1, 1 / (ph.wf * g.Lx), 0, 0] : [0, 1, 0, 0], Lx: g.Lx, Ly }; tex(14, ph ? ph.t : S.zero); tex(15, N3.sh0);
   const sea = c0[0] > Math.cos(1.45 - Math.min(half, 1.4)) && half < 1.2, H = sea ? null : W3.hs;      // looking out to sea: nothing on land is in the picture
@@ -3685,9 +3710,7 @@ function frUp(gl, g) {
   const F = g.F, H = F.H, z = F.z, d = new Float32Array(FW * H * 4), r = F.gl === gl ? F : null; if (r) frDrop(gl, F); F.gl = gl;
   for (let j = 0, p = 0; j < H; j++) { const u = j < H - 1 ? FW : 0, v = j ? FW : 0; for (let i = 0; i < FW; i++, p++) { d[4 * p] = z[p]; d[4 * p + 1] = (z[p + (i < FW - 1 ? 1 : 0)] - z[p - (i ? 1 : 0)]) * .5; d[4 * p + 2] = (z[p + u] - z[p - v]) * .5; } }
   F.tG = cnTex(gl, FW, H, 'RGBA16F', { clamp: true, data: d, mip: true }); gl.generateMipmap(gl.TEXTURE_2D); F.gw = [0, F.y0, 1 / FW, 1 / H];
-  if (!F.mesh) { // points: a metre apart on the beach and the dune near the street, wider farther off
-    const X = [], Y = [], c = Math.round(F.s0 - F.sA); for (let x = .5; x < FW; x += x < 160 ? 4 : x < 228 ? 2 : x < 396 ? 1 : 4) X.push(x); X.push(FW - .5); for (let j = 0; j < H; ) { Y.push(F.y0 + j + .5); const a = Math.abs(j - c); j += a < 120 ? 1 : a < 270 ? 2 : a < 500 ? 4 : 8; } Y.push(F.y0 + H - .5); F.mesh = frMesh(gl, X, Y);
-  }
+  if (!F.mesh) F.mesh = frMesh(gl, ...paceGround(F));      // points: a metre apart on the beach and the dune near the street, wider farther off
   return F;
 }
 function frMesh(gl, X, Y, skip) { const w = X.length, h = Y.length, v = new Float32Array(w * h * 2), ix = new Uint32Array((w - 1) * (h - 1) * 6); let k = 0; for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++) { v[p++] = X[i]; v[p++] = Y[j]; } for (let j = 0; j < h - 1; j++) { if (skip && skip(Y[j], Y[j + 1])) continue; for (let i = 0; i < w - 1; i++) { const a = j * w + i; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + w; ix[k++] = a + 1; ix[k++] = a + w + 1; ix[k++] = a + w; } } const o = { v: gl.createVertexArray(), b: gl.createBuffer(), i: gl.createBuffer(), n: k }; gl.bindVertexArray(o.v); gl.bindBuffer(gl.ARRAY_BUFFER, o.b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix.subarray(0, k), gl.STATIC_DRAW); gl.bindVertexArray(null); return o; }
@@ -3916,7 +3939,7 @@ function frDraw(now) {
   if (!seaward) { cnSet(gl, K.bk, { ...U, bz: .3, bx: -260 }); gl.bindVertexArray(W3.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 162); cnBind(gl, 4, S.cs); cnSet(gl, K.ld, { ...U, far: 0, uCo: 4, cw: [0, 0, 1 / g.Lx, 1 / g.Ly] }); gl.bindVertexArray(F.mesh.v); gl.drawElements(gl.TRIANGLES, F.mesh.n, gl.UNSIGNED_INT, 0); if (F.far && F.tH && F.tF) { gl.uniform1f(K.ld.u.far, 1); gl.bindVertexArray(F.far.v); gl.drawElements(gl.TRIANGLES, F.far.n, gl.UNSIGNED_INT, 0); } }
   const js = clamp(Math.round(eye[1] - F.y0), 0, F.H - 1), lx = F.lim[js] - FN0;
   if (!seaward && F.tP && Math.abs(eye[0] - lx + 30) < 105 && eye[2] < 45) { const c = .72, m = small ? [64, 88] : [96, 120], cx = clamp(eye[0] + c0[0] * 18, lx - 46, lx - 20), cy = eye[1] + c0[1] * m[1] * c * .36; cnSet(gl, K.gr, { ...obj, wind: L.wind, g0: [Math.round(cx / c) - (m[0] >> 1), Math.round(cy / c) - (m[1] >> 1)] }); gl.uniform2i(K.gr.u.gn, m[0], m[1]); gl.bindVertexArray(W3.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 7, m[0] * m[1] * 13); }
-  frSea(gl, C, S, g, K.se, { com, VP, eye, yaw, span, rr: [r0, Math.max(60, r0 * 22)], st: [N3.st, near ? 1e7 : S.L / 2 - 15, S.ys + S.L / 2], w: W, c: N3.cc, cW: W3.cW, cP: W3.cP, nC: t.comps.length, wind: L.wind, hs: W3.sea.hs, mesh: small ? [300, 470] : [420, 620], muck: .8, foam: W3.Fo.t[W3.Fo.a], fx: W3.Fo.fx });
+  frSea(gl, C, S, g, K.se, { com, VP, eye, yaw, span, rr: [r0, Math.max(60, r0 * 22)], st: [N3.st, near ? 1e7 : S.L / 2 - 15, S.ys + S.L / 2], w: W, c: N3.cc, cW: W3.cW, cP: W3.cP, nC: t.comps.length, wind: L.wind, hs: W3.sea.hs, mesh: PCS[PC.l], muck: .8, foam: W3.Fo.t[W3.Fo.a], fx: W3.Fo.fx });
   base(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); if (H && H.m) { cnSet(gl, K.ho, obj); gl.bindVertexArray(H.v); gl.drawArrays(gl.TRIANGLES, H.n, H.m); } if (Th && Th.m) { cnSet(gl, K.th, obj); gl.bindVertexArray(Th.v); gl.drawArrays(gl.TRIANGLES, Th.n, Th.m); } gl.depthMask(true); gl.disable(gl.BLEND);
   gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); w3PinsMove();
 }
@@ -4435,7 +4458,7 @@ function f3Frame(now) {
   if (F3.play) { F3.i += d * F3.play; const e = ST.d.t.length - 1; if (F3.i >= e) { F3.i = e; F3.play = 0; f3UI(); } F3.L = f3Mix(f3Light(), d); } else F3.L = f3Mix(f3Light(), d * 1.6);
   const to = f3Level(); F3.lv += (to - F3.lv) * (1 - Math.exp(-d * (F3.play ? 12 : 2.6))); if (Math.abs(F3.lv - to) < .001) F3.lv = to; if (now - (F3.tu || 0) > (F3.play ? 90 : 180) && (F3.play || Math.abs(F3.lv - (F3.said ?? 9)) > .004)) { F3.tu = now; F3.said = F3.lv; f3Facts(); }
   F3.fd = (F3.fd || .016) * .92 + d * .08; sharp(F3, d, .34, 1); if (!F3.told && F3.t > 8) { F3.told = 1; if (window.mabDiag) mabDiag('street 3-D runs', '', { v: s13On() ? 13 : 7, fps: Math.round(1 / Math.max(.001, F3.fd)), scale: +F3.scale.toFixed(2), wait: Math.round((F3.t1 - F3.t0) / 1000) }); }
-  f3Size(); if (s13On()) { s13Draw(now); if (F3.scale < .36 && F3.sh && F3.sh.m > .05) { S3.ok = false; toast('This phone is slow at the new light; showing the plain view.'); if (window.mabDiag) mabDiag('street light too slow', '', { ms: Math.round(F3.sh.m * 1000) }); } } else { if (!F3.P) f3Old(F3.gl); f3Draw(now); }
+  f3Size(); if (s13On()) { s13Draw(now); if (F3.scale < .36 && F3.sh && F3.sh.m > .1) { S3.ok = false; toast('This phone is slow at the new light; showing the plain view.'); if (window.mabDiag) mabDiag('street light too slow', '', { ms: Math.round(F3.sh.m * 1000) }); } } else { if (!F3.P) f3Old(F3.gl); f3Draw(now); }
 }
 const f3Mix = (a, d) => { const b = F3.L; if (!b) return a; const k = 1 - Math.exp(-d * 3), o = {}; for (const q in a) o[q] = b[q] + (a[q] - b[q]) * k; return o; };
 function f3Size() { const cv = $('#f3c'), dpr = Math.min(devicePixelRatio || 1, 3), k = dpr * (F3.scale || (F3.scale = innerWidth < 760 ? Math.min(1, 1.85 / dpr) : Math.min(1, 1.6 / dpr))), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const b = $('#f3b').getBoundingClientRect(), side = b.width < innerWidth * .6; F3.off = side ? 0 : clamp((innerHeight - b.top - 50) / innerHeight, 0, .5) * .92; }
@@ -7036,7 +7059,7 @@ function renderDock() { clearTimeout(S.agT); S.agT = setTimeout(updAge, 60);
     const E = DATA.eo;
     if (E && !satHas(S.satView)) S.satView = SATV.map(v => v[0]).find(satHas) || 'photo';
     h = `<h2>Satellite, newest passes</h2><!--mini-->${E ? `<div class="row bcm">${SATV.filter(([k]) => satHas(k)).map(([k, l]) => `<button class="chip sm" data-sv="${k}" aria-pressed="${S.satView === k}">${l}</button>`).join('')}</div>${S.satView === 'photo' ? psMini() : S.satView === 'clouds' || S.satView === 'days' ? lkMini() : ''}<!--/mini-->${satBody(E)}` : '<p class="note">Satellite layers are not in this build.</p><!--/mini-->'}`;
-  } else if (m === 'storm') h = stormHTML().replace('</h2>', () => '</h2>' + wnChip());
+  } else if (m === 'storm') h = (s => s.replace(s.includes('<!--mini-->') ? '<!--mini-->' : '</h2>', m => m + wnChip()))(stormHTML());
   else if (WXM[m]) h = WXM[m].html();
   else {
     const sat = DATA.sat, tw = DATA.twl;
@@ -7753,7 +7776,7 @@ function twFrame(now, d) {
   const g = W3.g, t = W3.tank, L = TW.L, B = TW.B; if (!B.tD || B.gl !== W3.gl) twTex(g); d = Math.min(d, .05);
   if (TW.play) { if (TW.hold > 0) TW.hold -= d; else { const live = L.src === 'live', past = live && TW.t < L.now, sp = past ? (L.now - L.t0) / 20 : (L.t1 - L.t0 - (live ? L.now - L.t0 : 0)) / clamp((L.t1 - (live ? L.now : L.t0)) / 36e5 * .28, 14, 36), a = TW.t; TW.t = Math.min(L.t1, a + sp * d); if (past && TW.t >= L.now) { TW.t = L.now; TW.hold = 1.3; } if (TW.t >= L.t1) { TW.play = false; twBtn(); } } const e = $('#twT'); if (e) e.value = 1000 * twPos(TW.t); }
   const s = twSea(TW.t); if (!s) { TW.run = false; return; } s.wb = s.bay != null ? s.bay : Math.min(s.sea, .6); Object.assign(W3.sea, s, { name: '', sub: '' }); let bed = false; if (now - (TW.gt || 0) > 85 || TW.gT == null) { TW.gt = now; twGround(g, TW.t, s); TW.gT = TW.t; bed = true; twWords(); }
-  { const l = $('#w3l'); if (l && !l.hidden) l.hidden = true; } if (!(TW.amp > 0)) TW.amp = TW.sea0.hs; const wk = clamp(s.hs / TW.amp, .955, 1.04); TW.amp *= wk; twLift(g, s.sea, s.wb, bed, wk); N3.S.LV = s.sea; N3.st = Math.max(0, N3.st - d * 5); twWaves(g, s); W3.fd = W3.fd * .9 + d * .1; const n = Math.min(8, Math.max(1, Math.ceil(W3.fd / W3.dt0))); t.dt = Math.min(W3.dt0, W3.fd / n); t.step(n); N3.ts = t.t; twEye(g, s); n3Draw(now);
+  { const l = $('#w3l'); if (l && !l.hidden) l.hidden = true; } if (!(TW.amp > 0)) TW.amp = TW.sea0.hs; const wk = clamp(s.hs / TW.amp, .955, 1.04); TW.amp *= wk; twLift(g, s.sea, s.wb, bed, wk); N3.S.LV = s.sea; N3.st = Math.max(0, N3.st - d * 5); twWaves(g, s); W3.fd = Math.min(.045, W3.fd * .9 + d * .1); const n = Math.min(8, Math.max(1, Math.ceil(W3.fd / W3.dt0))); t.dt = Math.min(W3.dt0, W3.fd / n); t.step(n); N3.ts = t.t; twEye(g, s); n3Draw(now);
   if (!TW.play && !TW.drag && now - (TW.last || 0) > 320 && (Math.abs(Math.log(s.hs / TW.amp)) < .03 || now - TW.last > 4000)) twSettle();
 }
 // the eye stays above water and on the ground while both move
@@ -7811,7 +7834,7 @@ function twBind() {
 }
 // another thing on the clock: back to today's ground first, then its own first hour
 async function twSwitch(src) { const g = W3.g, tok = ++TW.tok; if (!g || !g.F) return; TW.play = false; TW.src = src; w3Msg(src === 'live' ? 'Back to today…' : `The storm model runs ${bcAfterName(src)} over this beach…`); await new Promise(q => setTimeout(q, 30)); const L = await twLine(src, g.k).catch(() => null); if (tok !== TW.tok || W3.g !== g) return; w3Msg(''); if (!L || !(L.t1 > L.t0)) { toast('That storm did not start here.'); return; } const B = TW.B; TW.L = L; twMeasure(L); B.xs = src === 'live' && L.past.length ? Float32Array.from(B.x, (x, r) => x + twEdgePast(r, L.t0)) : null; twRef(g); TW.t = L.now; TW.gT = null; w3UI(); if (src === 'live') twTo(L.now); else { TW.t = L.t0; twPlay(); } }
-const twK = () => [TW.tint && TW.L ? 1 : 0, TW.L ? .9 : 0, TW.L && Math.abs(TW.t - TW.L.now) > 18e5 ? .8 : 0, 0];
+const twK = () => [TW.tint && TW.L ? ({ drone: 1, dune: .5 })[W3.view] || .3 : 0, TW.L ? .9 : 0, TW.L && Math.abs(TW.t - TW.L.now) > 18e5 ? .8 : 0, 0];
 // ================= the storm that is on, or the next one: sand gone so far, by the end, and how bad it could be (phase 17) =================
 // beach.json `now` (sandsim.py live): its measured hours run over the beach it found, then the forecast, then the same with waves and water at the upper edge of their ranges. New every hour.
 const BN = [['Barely moves sand', '#62e3b4'], ['Skims the beach', '#d9e36a'], ['Wears it down', '#ffb347'], ['Cuts the dune', '#ff5a3d'], ['Goes over the dune', '#c0308f']];
