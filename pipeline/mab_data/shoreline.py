@@ -20,7 +20,7 @@ from pathlib import Path
 import math
 import os
 
-import numpy as np
+import cv2, numpy as np
 import pandas as pd
 import rasterio
 from pyproj import Transformer
@@ -81,6 +81,11 @@ def transects(spacing: float = 100.0) -> list[dict]:
     return out
 
 
+def _band(g, wt, shp, back=130., out=280.):
+    """Beach and surf of a group of lines on the scene's grid."""
+    a, b = (np.array([[t["bx"] + d * t["nx"], t["by"] + d * t["ny"]] for t in g]) for d in (-back, out)); P = np.r_[a, b[::-1]]; m = np.zeros(shp, np.uint8); cv2.fillPoly(m, [np.round(np.c_[(P[:, 0] - wt.c) / wt.a, (P[:, 1] - wt.f) / wt.e]).astype(np.int32)], 1); return m.astype(bool)
+
+
 def _process_item(it, groups):
     out = []
     geom = shape(it.geometry); hrefs = {k: it.assets[k].href for k in ["green", "swir16", "scl"]}
@@ -95,7 +100,10 @@ def _process_item(it, groups):
             ws = from_bounds(*b, transform=dsw.transform).round_offsets().round_lengths()
             SW = dsw.read(1, window=ws, boundless=True, fill_value=0, out_shape=G.shape, resampling=Resampling.bilinear).astype(np.float32)
             sc = dsc.read(1, window=ws, boundless=True, fill_value=0); sc = ndzoom(sc, (G.shape[0] / sc.shape[0], G.shape[1] / sc.shape[1]), order=0)
-            valid = (G > 0) & (SW > 0) & ~np.isin(sc, list(BAD_SCL))
+            data = (G > 0) & (SW > 0); wt = dg.window_transform(w); bad = np.isin(sc, list(BAD_SCL)); band = _band(g, wt, G.shape)
+            # the scene's own cloud mask often takes bright sand and white water for cloud, and the contour then runs round the mask: on the beach only the sky over the sea and the land beside it counts
+            cloud = cv2.GaussianBlur((bad & ~band & data).astype(np.float32), (0, 0), 30) / np.maximum(cv2.GaussianBlur((~band & data).astype(np.float32), (0, 0), 30), 1e-3)
+            valid = data & ~np.where(band, cloud > .25, bad)
             if valid.mean() < .6:
                 continue
             mndwi = (G - SW) / (G + SW + 1e-6)
@@ -103,13 +111,14 @@ def _process_item(it, groups):
                 thr = float(np.clip(threshold_otsu(mndwi[valid]), -.2, .4))
             except Exception:
                 thr = 0.0
-            wt = dg.window_transform(w)
             lines = [LineString(list(zip(wt.c + (c[:, 1] + .5) * wt.a, wt.f + (c[:, 0] + .5) * wt.e)))
                      for c in find_contours(np.where(valid, mndwi, thr - 1), thr) if len(c) >= 8]
             if not lines:
                 continue
             ml = MultiLineString(lines)
             for t in g:
+                cy, cx = int(round((t["by"] - wt.f) / wt.e)), int(round((t["bx"] - wt.c) / wt.a))
+                if not (0 <= cy < G.shape[0] and 0 <= cx < G.shape[1]) or cloud[cy, cx] > .25: continue
                 inter = LineString([(t["x0"], t["y0"]), (t["x1"], t["y1"])]).intersection(ml)
                 pts_ = [] if inter.is_empty else ([inter] if inter.geom_type == "Point" else [p for p in getattr(inter, "geoms", []) if p.geom_type == "Point"])
                 if pts_:
@@ -156,6 +165,9 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
     path = Path(path) if path else PATHS.web_data / "sat_shorelines.json"
     prev = json.load(open(path)) if path.exists() else None
     trans = trans or transects(); nT = len(trans); now = pd.Timestamp(until, tz="UTC") if until else pd.Timestamp.now(tz="UTC")
+    if prev and len(prev["transects"]) == nT and prev["meta"].get("v") != 2 and not until:
+        try: prev = again(prev, trans, log); json.dump(prev, open(path, "w"), separators=(",", ":"))
+        except Exception as e: log("record not read anew, the old one goes on:", repr(e)[:160])                       # noqa: BLE001
     since = pd.Timestamp(prev["dates"][-1]) + pd.Timedelta(hours=1) if prev and len(prev["transects"]) == nT else pd.Timestamp(start, tz="UTC")
     lon_b, lat_b = utm2ll.transform([t["x0"] for t in trans] + [t["x1"] for t in trans], [t["y0"] for t in trans] + [t["y1"] for t in trans])
     items = list(Client.open(STAC).search(collections=["sentinel-2-l2a"], bbox=[min(lon_b) - .01, min(lat_b) - .01, max(lon_b) + .01, max(lat_b) + .01],
@@ -194,7 +206,7 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
     med = np.nanmedian(X, 0); mad = np.nanmedian(np.abs(X - med), 0) + 3; X[np.abs(X - med) > 4 * 1.4826 * mad] = np.nan
     stats, calm = _stats(X, metas, now)
     ll = lambda x, y: [round(v, 6) for v in utm2ll.transform(x, y)]
-    out = dict(meta=dict(method=" ".join(__doc__.split("Method")[1].split("`update()`")[0].split()), mhw_navd88=MHW_NAVD88, dates=len(metas), calm=int(calm.sum()), start=start,
+    out = dict(meta=dict(method=" ".join(__doc__.split("Method")[1].split("`update()`")[0].split()), mhw_navd88=MHW_NAVD88, dates=len(metas), calm=int(calm.sum()), start=start, v=(prev or dict(meta=dict(v=2)))["meta"].get("v", 1),
                          built=now.strftime("%Y-%m-%dT%H:%MZ")),
                transects=[dict(id=t["id"], a=ll(t["x0"], t["y0"]), b=ll(t["x1"], t["y1"]), c=ll(t["bx"], t["by"]), slope=round(t["slope"], 3), dem_mhw=t["dem_mhw"], **stats[k])
                           for k, t in enumerate(trans)],
@@ -203,6 +215,28 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
     json.dump(out, open(path, "w"), separators=(",", ":"))
     log("passes in record", len(metas))
     return out
+
+
+def again(prev, trans, log=print):
+    """Every pass of a record read once more with the better cloud test (2027-01-01: on the passes of half a year 2.6 % of the edges stood over 40 m off the passes around them, 7.0 % before;
+    a place against its neighbours 6.2 m, 7.4 before). Tide and waves of each pass stay as they were."""
+    from pystac_client import Client
+    nT = len(trans); lon, lat = utm2ll.transform([t["x0"] for t in trans] + [t["x1"] for t in trans], [t["y0"] for t in trans] + [t["y1"] for t in trans]); a, b = prev["dates"][0], prev["dates"][-1]; box = [min(lon) - .01, min(lat) - .01, max(lon) + .01, max(lat) + .01]
+    its = list(Client.open(STAC).search(collections=["sentinel-2-l2a"], bbox=box, datetime=f"{a[:10]}T00:00:00Z/{b[:10]}T23:59:59Z", query={"eo:cloud_cover": {"lt": 60}}, max_items=2000).items()); groups = [trans[i:i + 40] for i in range(0, nT, 40)]; obs = {}
+    with cf.ThreadPoolExecutor(8) as ex:
+        for r in ex.map(lambda it: _safe(_process_item, it, groups), its):
+            if r:
+                for k, v in r["res"]: obs.setdefault(r["date"][:10], {}).setdefault(k, []).append(v)
+    sl = np.array([t["slope"] for t in trans]); X = np.full((len(prev["dates"]), nT), np.nan); n = 0
+    for i, q in enumerate(prev["dates"]):
+        o = obs.get(q[:10])
+        if not o: X[i] = [np.nan if v is None else v for v in prev["x"][i]]; continue
+        n += 1; raw = np.full(nT, np.nan); hs, tp = prev["hs"][i], prev["tp"][i]
+        for k, v in o.items(): raw[k] = float(np.median(v))
+        X[i] = raw + (prev["eta"][i] + (.35 * sl * np.sqrt(hs * 9.81 * tp ** 2 / (2 * np.pi)) if hs is not None and tp is not None else 0) - MHW_NAVD88) / sl
+    if n < .8 * len(prev["dates"]): raise RuntimeError(f"only {n} of {len(prev['dates'])} passes could be read")
+    med = np.nanmedian(X, 0); mad = np.nanmedian(np.abs(X - med), 0) + 3; X[np.abs(X - med) > 4 * 1.4826 * mad] = np.nan; log(f"record read anew with the better cloud test: {n} of {len(prev['dates'])} passes, {int(np.isfinite(X).sum())} edges, {sum(v is not None for r in prev['x'] for v in r)} before")
+    return {**prev, "meta": {**prev["meta"], "v": 2}, "x": [[None if not np.isfinite(v) else round(float(v), 1) for v in r] for r in X]}
 
 
 def _safe(fn, *a):

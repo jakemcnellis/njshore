@@ -341,7 +341,7 @@ def optical(days: int = 90, max_scenes: int = 16, log=print, force: bool = False
     ok = [s for s in scenes if s["cover"] >= 0.25 and s["clear"] >= 0.3]
     photo = next((s for s in ok if s["cover"] >= 0.9 and s["clear"] >= 0.97), None) or max(ok, key=lambda s: (s["clear"] * s["cover"], s["dt"]))
     use = ok[:max_scenes] if photo in ok[:max_scenes] else ok[:max_scenes - 1] + [photo]
-    log("optical: %d usable scenes; photo %s %s (cover %.2f, clear %.3f)" % (len(ok), photo["platform"], photo["dt"], photo["cover"], photo["clear"]))
+    log("optical: %d usable scenes; the clearest new one %s %s (cover %.2f, clear %.3f)" % (len(ok), photo["platform"], photo["dt"], photo["cover"], photo["clear"]))
     ids = sorted(i.id for sc in use for i in sc["items"]); prev = C("eo_optical.json")
     if not force and prev.exists() and (C("eo_freq13.npy")).exists() and json.load(open(prev)).get("used_ids") == ids:
         log("optical: no new clear scene since the last run; layers kept"); mask_codes(log=log); return json.load(open(prev))["photo"]
@@ -369,14 +369,17 @@ def optical(days: int = 90, max_scenes: int = 16, log=print, force: bool = False
     freq = np.where(VS >= 4 * 1.5, WS / np.maximum(VS, 1e-6), np.nan).astype(np.float32)
     np.save(C("eo_freq13.npy"), freq.astype(np.float16))
     keep = coast_tiles14(freq)
-    tiles = pyramid(rgba, keep, log=log); del rgba
-    meta = dict(platform=_plat(photo), datetime=photo["dt"].strftime("%Y-%m-%dT%H:%M:%SZ"), ids=[i.id for i in photo["items"]],
-                cover=round(photo["cover"], 3), clear=round(photo["clear"], 4), res="10 m" if _is_s2(photo) else "30 m",
-                src=("ESA Copernicus Sentinel-2 L2A" if _is_s2(photo) else "USGS Landsat Collection 2 Level-2") + " via Microsoft Planetary Computer",
-                tiles=write_packs(tiles, PATHS.web / "eo" / ("photo" + sfx())))
+    nw = C("eo_newest.json")                                # the photo of the map is the newest look at every spot (passes.py); only a box without one yet gets this scene
+    if nw.exists(): meta = json.loads(nw.read_text())["photo"]
+    else:
+        meta = dict(platform=_plat(photo), datetime=photo["dt"].strftime("%Y-%m-%dT%H:%M:%SZ"), ids=[i.id for i in photo["items"]],
+                    cover=round(photo["cover"], 3), clear=round(photo["clear"], 4), res="10 m" if _is_s2(photo) else "30 m",
+                    src=("ESA Copernicus Sentinel-2 L2A" if _is_s2(photo) else "USGS Landsat Collection 2 Level-2") + " via Microsoft Planetary Computer",
+                    tiles=write_packs(pyramid(rgba, keep, log=log), PATHS.web / "eo" / ("photo" + sfx())))
+    del rgba
     water = dict(scenes=rec, n_s2=sum(1 for r in rec if r["platform"].startswith("Sentinel")), n_landsat=sum(1 for r in rec if r["platform"].startswith("Landsat")),
                  first=min(r["date"] for r in rec), last=max(r["date"] for r in rec), days=days)
-    json.dump(dict(photo=meta, water=water, used_ids=ids), open(C("eo_optical.json"), "w"), default=str)
+    json.dump(dict(photo=meta, scene=dict(platform=_plat(photo), ids=[i.id for i in photo["items"]]), water=water, used_ids=ids), open(C("eo_optical.json"), "w"), default=str)
     mask_codes(log=log)
     log("optical done in %.0fs" % (time.time() - t0))
     return meta
@@ -384,7 +387,7 @@ def optical(days: int = 90, max_scenes: int = 16, log=print, force: bool = False
 
 def photo_bright(log=print) -> None:
     """eo_bright14.npy for the current photo scene (optical() writes it too): mean visible reflectance > 0.08."""
-    P = json.load(open(C("eo_optical.json")))["photo"]; ids = P["ids"]
+    P = json.load(open(C("eo_optical.json"))); P = P.get("scene") or P["photo"]; ids = P["ids"]
     coll = "sentinel-2-l2a" if P["platform"].startswith("Sentinel") else "landsat-c2-l2"
     from pystac_client import Client
     its = list(Client.open(STAC).search(collections=[coll], ids=ids).items())

@@ -149,7 +149,7 @@ def eo_sources():
     for k, B in [("focus", E)] + list((E.get("boxes") or {}).items()):     # every coast stretch, each with its own dates
         g = f"Satellite, {names.get(k, k)}"
         if B.get("photo"):
-            P = B["photo"]; out.append(dict(group=g, name=f"Newest cloud-free photo ({P['platform']})", by=P["src"], res=P["res"], url=pc + ("sentinel-2-l2a" if "Sentinel" in P["platform"] else "landsat-c2-l2"), when=hm(P["datetime"])))
+            P = B["photo"]; out.append(dict(group=g, name=f"Newest photo ({P['platform']})", by=P["src"], res=P["res"], url="https://earth-search.aws.element84.com/v1" if "Element" in P["src"] else pc + ("sentinel-2-l2a" if "Sentinel" in P["platform"] else "landsat-c2-l2"), when=hm(P["datetime"])))
         if B.get("radar"):
             R = B["radar"]; out.append(dict(group=g, name=f"Newest radar pass ({R['platform']}, {R.get('pol', 'VV')})", by=R["src"], res=R["res"], url=pc + "sentinel-1-rtc", when=hm(R["datetime"])))
         if B.get("water"):
@@ -163,6 +163,13 @@ def eo_sources():
         if B.get("wet") and not B["wet"].get("error"):
             Wt = B["wet"]; st = (Wt.get("tide") or {}).get("station", "Atlantic City")
             out.append(dict(group=g, name="Wet and dry sand on the ocean beach (experimental)", by=f"Sentinel-1 RTC; tide from NOAA CO-OPS {st}", res="10 m", url=pc + "sentinel-1-rtc", when=hm(Wt["datetime"])))
+    try:
+        lk = json.loads((PATHS.web_data / "looks.json").read_text())
+        out.append(dict(group="Satellite, every day and every 20 minutes", name="Clouds: GOES-19 GeoColor (NOAA, CIRA)", by=lk["src"], res="about 1 km", url="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api", when=hm(lk["clouds"]["f"][-1][0])))
+        out.append(dict(group="Satellite, every day and every 20 minutes", name="The coast every day: VIIRS on NOAA-20 and NOAA-21, true colour, brightened by this app", by=lk["src"], res="250 m", url="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api", when=lk["days"]["f"][-1][0]))
+    except Exception:  # noqa: BLE001 - not built yet
+        pass
+    out.append(dict(group="Satellite, every pass along the beach", name="Strips and the water's edge of every Sentinel-2 pass: contains modified Copernicus Sentinel data", by="ESA Copernicus via Element 84 Earth Search; cut and worked out by this app", res="10 m", url="https://registry.opendata.aws/sentinel-2-l2a-cogs/", when="every 2 to 5 days"))
     if E.get("elev"):
         el = E["elev"]; c = el.get("copernicus") or {}
         out.append(dict(group="Seafloor and land elevation", name="USGS 3DEP lidar, bare earth, on land and dunes (Manasquan Inlet to Little Egg Inlet)", by="USGS via Microsoft Planetary Computer",
@@ -263,19 +270,27 @@ def fresh_list(have, checks):
     er = load(PATHS.web_data / "erosion.json")
     if er:
         add("erosion", "Storm", "Sand and dune forecast", "erosion", (er.get("meta") or {}).get("built"), "worked out")
+    tw = load(PATHS.web_data / "twin.json")
+    if tw and tw.get("built"):
+        add("twin", "Shoreline", "Live beach: the water's edge of this hour", "twin", tw["last"][0], "newest pass in it")
     bc = load(PATHS.web_data / "beach.json")
     if bc and (bc.get("meta") or {}).get("built"):
-        add("beach", "Shoreline", "Beaches, dunes and sandbars, and the storm model", "beach", bc["meta"]["built"], "worked out")
+        add("beach", "Shoreline", "Beaches, dunes and sandbars, and the storm model", "beach", bc["meta"].get("hour") or bc["meta"]["built"], "worked out")
     cu = load(PATHS.web_data / "currents.json")
     if cu:
         add("currents", "Water temperature", "Ocean currents, shore radars", "currents", cu.get("t"), "newest hour")
     rp = load(PATHS.web_data / "reports.json")
     if rp:
         add("reports", "Storm", "NWS storm reports", "reports", _utc(dt.datetime.fromisoformat(rp["newest"])) if rp.get("newest") else rp.get("built"), "newest report bulletin")
+    lk = load(PATHS.web_data / "looks.json")
+    if lk and lk.get("clouds", {}).get("f"):
+        add("clouds", "Satellite", "Clouds from the weather satellite", "goes", lk["clouds"]["f"][-1][0], "newest picture")
+    if lk and lk.get("days", {}).get("f"):
+        add("days", "Satellite", "The coast every day", "goes", lk["days"]["f"][-1][0] + "T18:00Z", "newest day")
     E = load(PATHS.web_data / "eo.json")
     if E:
         if E.get("photo"):
-            add("photo", "Satellite", "Satellite photo", "eo", E["photo"].get("datetime"), "newest clear pass")
+            add("photo", "Satellite", "Satellite photo", "passes", E["photo"].get("datetime"), "newest pass")
         if E.get("radar"):
             add("radar", "Satellite", "Radar and wet sand", "eo", E["radar"].get("datetime"), "newest pass")
         if E.get("water"):
@@ -310,7 +325,7 @@ def dem_step(log) -> bool:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--daily", action="store_true"); ap.add_argument("--full", action="store_true")
-    ap.add_argument("--only", nargs="*", default=None, help="nwps gfswave ecwam hrrr rrfs gfs obs gauges hr bars depth surf water surge reports sand ensemble trust shoreline sandbars sst currents eo suite rain nexrad topo ortho usgs dem")
+    ap.add_argument("--only", nargs="*", default=None, help="nwps gfswave ecwam hrrr rrfs gfs obs gauges hr bars depth surf water surge reports sand ensemble trust shoreline sandbars sst currents eo passes goes twin suite rain nexrad topo ortho usgs dem")
     a = ap.parse_args(argv)
     todo = set(a.only or [])
     if a.daily or a.full:
@@ -319,6 +334,12 @@ def main(argv=None):
         todo |= {"dem", "usgs", "topo", "ortho"}
     t0 = time.time(); log = lambda *x: print(f"[{time.time() - t0:6.0f}s]", *x, flush=True)
     checks = load_checks()
+    if "water" in todo and not (a.daily or a.full) and (PATHS.web_data / "sat_shorelines.json").exists():
+        from . import passes                     # an hourly run that finds a new satellite pass in the catalogue takes it along: water's edge, sandbars, the beach of today
+        try:
+            if passes.waiting(log): todo |= {"shoreline", "bars", "sand", "passes"}
+        except Exception as e:  # noqa: BLE001
+            log("no look into the satellite catalogue:", repr(e)[:160])
     ok = lambda step: checks.__setitem__(step, _utc())       # the step finished without error, just now
     if "dem" in todo:
         dem_step(log)
@@ -418,6 +439,20 @@ def main(argv=None):
             eo.run(log=log, topo_too="topo" in todo); ok("eo")
         except Exception as e:
             log("satellite layers skipped:", repr(e)[:160])
+    if todo & {"eo", "passes"}:
+        # the newest look at every spot, and every pass along the beach (passes.py): after the shoreline, whose measured water's edge goes with each pass
+        from . import passes
+        try:
+            passes.run(log=log); ok("passes")
+        except Exception as e:  # noqa: BLE001 - the last look stays, with its date on it
+            log("satellite passes FAILED", repr(e)[:200])
+    if todo & {"eo", "passes", "water", "goes"}:
+        # clouds every 20 minutes and the whole coast every day (goes.py), from NASA's open imagery service: in every run, also the hourly one
+        from . import goes
+        try:
+            goes.build(log); ok("goes")
+        except Exception as e:  # noqa: BLE001 - the last pictures stay, each with its time on it
+            log("looks from space skipped:", repr(e)[:160])
     if "ortho" in todo:
         # beach cells split from the NJOGIS 2025 aerial photos: the photos do not change, so only with --full or --only ortho
         from . import eo, ortho
@@ -478,14 +513,7 @@ def main(argv=None):
             weekly.build(log); ok("sand")
         except Exception as e:  # noqa: BLE001
             log("sand watch FAILED", repr(e)[:200])
-    if todo & {"shoreline", "bars", "sand"} and (PATHS.cache / "beachfront/base.npz").exists():         # the beach of the 3-D view as it is now (beachnow.py): water's edge, sandbars, dune cliffs
-        from . import beachnow
-        try:
-            if "shoreline" in todo: beachnow.passes(log, 50)
-            if any((PATHS.cache / "beachfront/s2n").glob("*.npz")): beachnow.build(log); ok("beachfront")
-        except Exception as e:  # noqa: BLE001 - the last one stays
-            log("beach of today FAILED", repr(e)[:200])
-    if todo & {"gfswave", "ecwam", "surf", "ensemble"}:      # ten days of waves at the buoys with a tested band (ensemble.py): before erosion, which takes its range from it
+    if todo & {"gfswave", "ecwam", "surf", "ensemble"}:      # ten days of waves at the buoys with a tested band (ensemble.py): before the live beach and erosion, which take their sea and its range from it
         from . import ensemble
         try:
             ensemble.build(log); ok("ensemble")
@@ -497,6 +525,19 @@ def main(argv=None):
             trust.build(log); ok("trust")
         except Exception as e:  # noqa: BLE001 - the last one stays, and its hours run out on the page
             log("trust in the wind FAILED", repr(e)[:200])
+    if todo & {"surf", "shoreline", "bars", "sand", "twin"} and (PATHS.web_data / "sat_shorelines.json").exists() and (PATHS.web_data / "surge.json").exists():      # the live beach (twin.py): where the water's edge of every street lies at this hour
+        from . import twin
+        try:
+            twin.build(log); ok("twin")
+        except Exception as e:  # noqa: BLE001 - beachnow.py then takes the mean of the last five weeks
+            log("live beach FAILED", repr(e)[:200])
+    if todo & {"shoreline", "bars", "sand", "twin"} and (PATHS.cache / "beachfront/base.npz").exists():         # the beach of the 3-D view as it is now (beachnow.py): water's edge, sandbars, dune cliffs
+        from . import beachnow
+        try:
+            if "shoreline" in todo: beachnow.passes(log, 50)
+            if any((PATHS.cache / "beachfront/s2n").glob("*.npz")): beachnow.build(log); ok("beachfront")
+        except Exception as e:  # noqa: BLE001 - the last one stays
+            log("beach of today FAILED", repr(e)[:200])
     if todo & {"surf", "surge", "obs", "sand", "shoreline"} and all((PATHS.web_data / f"{n}.json").exists() for n in ("breaks", "surge", "survey", "sandwatch")):
         from . import erosion               # the storm ahead against every one since 1991, and wave attack on each dune (erosion.py): after surf, surge and sand
         try:
@@ -509,6 +550,12 @@ def main(argv=None):
             sandsim.build(log); ok("beach")
         except Exception as e:  # noqa: BLE001 - the last one stays, with its own time on it
             log("beach and storm model FAILED", repr(e)[:200])
+    elif "twin" in todo and (PATHS.web_data / "beach.json").exists():
+        from . import sandsim               # every hour: the beach of this hour, the storm that is on or coming, the days ahead
+        try:
+            sandsim.hourly(log); ok("beach")
+        except Exception as e:  # noqa: BLE001
+            log("beach of this hour FAILED", repr(e)[:200])
     if "nexrad" in todo:        # the radar tab (radar.py), last so that its newest scan is as fresh as can be
         from . import radar
         try:

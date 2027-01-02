@@ -13,19 +13,19 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 | Tab | What is in it |
 |---|---|
 | Today | One page for your beach: water, surf, sand, rain and wind, each opening its tab there |
-| Beach | 891 streets as they are now: beach width, dune and sandbar; how exposed each dune is against 697 storms since 1991; the coming days, five storms on record or one of your own run over the sand hour by hour, in cross-section and in 3-D; and ten years of every beach: when sand was pumped, how much of it is left, whether it has ever been narrower |
-| 3-D | Stand at the water's edge of any of 955 streets, with the waves, tide, sun and clouds of the hour, or on a street block as deep in water as the forecast or a storm on record puts it |
+| Beach | 889 streets as they are this hour: beach width, dune and sandbar; the storm that is on or comes next, how much sand it has taken, will take and could take if it comes stronger, street by street and town by town, new every hour; how exposed each dune is against 697 storms since 1991; and ten years of every beach: when sand was pumped, how much of it is left, whether it has ever been narrower |
+| 3-D | A live copy of the beach with a clock: back to mid-September by the day, as satellites and the waves between their passes had it, and on for five days by the hour, with the tide, the waves, the rain and the storm model at work on the sand; storms on record or one of your own; or a street block as deep in water as the forecast puts it at that hour |
 | Storm | Water level at twelve tide gauges for five days, four rivers hour by hour and when they are back in their banks, which street blocks it reaches and how deep, storm drains the bay comes up through, rain that cannot drain, ways out by road, fire houses and first aid squads that get cut off, a one-page field briefing with US National Grid positions |
 | Radar | NEXRAD scans as they come in, a forecast of the next 90 minutes, storms in 3-D from whole Level 2 scans that the page unpacks in the browser |
 | Surf | Breaker height, type and distance for 955 streets, checked against satellite passes |
 | Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
-| Seafloor, Satellite | 1 m to 3.7 m ground and seafloor, the newest satellite photo and radar pass |
+| Seafloor, Satellite | 1 m to 3.7 m ground and seafloor; every Sentinel-2 pass along the beach as a film, with the water's edge it found; the whole coast every day; clouds every 20 minutes; the newest radar pass |
 
 ![Two pictures from the 3-D tab: the beach at Beach Haven from a drone, and a street with the water set 2 ft above an ordinary high tide](site/icons/three.jpg)
 
 *Both drawn live by the page, in the browser. Left: Beach Haven on a morning in December 2026. The ground is from USGS, USACE and NOAA lidar, the water's edge and the sandbars from Sentinel-2 passes of that month, the photo on the ground from the state's 2025 aerial photos (source: NJ Office of Information Technology, Office of GIS; recoloured), the waves are worked out over that sand. Dune cliffs are estimated from the state's storm inspections. Right: a what-if, Carroll Avenue in Tuckerton with the bay set 2 ft above an ordinary high tide; ground from NOAA lidar, building outlines and heights © OpenStreetMap contributors and Overture Maps. Poles, wires, lamps, cars, trees' shapes and the colours of houses are made up.*
 
-Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here: water levels, rain and streets every hour (every half hour while a flood or storm alert is out for the shore), all of it four times a day. The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
+Radar, water gauges and warnings are read by the page itself from NOAA and the National Weather Service. Everything else is worked out by the programs here: water levels, rain, streets, the live beach and what the storm does to it every hour (every half hour while a flood or storm alert is out for the shore), all of it four times a day. The page says how old each layer is, and the scoreboard inside it shows how right the forecasts have been, also where they were wrong.
 
 ## How it works
 
@@ -43,7 +43,11 @@ python pipeline/run.py full        # about 40 minutes the first time
 python -m http.server -d site 8000
 ```
 
-After that, `python pipeline/run.py storm` takes about 6 minutes. A source that does not answer never stops a run: its layer keeps its last data.
+After that, `python pipeline/run.py storm` takes about 7 minutes, a few more when a new satellite pass has come in. A source that does not answer never stops a run: its layer keeps its last data.
+
+## How good the live beach is
+
+`pipeline/mab_data/twin.py` keeps the water's edge of every 500 m of coast as a state that is carried on day by day and put right by every clear Sentinel-2 pass; the measured waves move it in between. It was learnt on the passes of 2017 to 2023 and tried on those since. The next pass found it off by 37 ft (middle miss) north of Little Egg Inlet, where the mean of the last five weeks missed by 44 and the last pass alone by 50; around Atlantic City by 51, 75 and 84 ft. Much of that is the pass's own error: satellites see in squares of 33 ft. The state itself is good to about 15 ft, and the page shows how the latest passes found it. What the satellites cannot see is the height of the sand: dunes and berms stand as the last laser surveys (2018 to 2022) measured them, cut back by the storm model since.
 
 ## How good the storm model for sand is
 

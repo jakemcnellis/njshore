@@ -1,6 +1,6 @@
 """Makes the site's data new and packs it. This is what .github/workflows/refresh.yml runs; it works on any Linux machine with Python 3.13 and gcc.
 
-  python pipeline/run.py storm     gauges, buoys, rain, water levels, streets, rivers, storm reports, radar volumes (about 6 minutes on 2 cores)
+  python pipeline/run.py storm     gauges, buoys, rain, water levels, streets, rivers, storm reports, the live beach, radar volumes (about 7 minutes on 2 cores)
   python pipeline/run.py full      all of it: the wave and weather models, surf, satellites, sand as well (about 40 minutes)
   python pipeline/run.py auto      whichever of the two is due (pipeline/due.py)
   python pipeline/run.py page      nothing new, only packs what is there
@@ -15,7 +15,7 @@ from pathlib import Path
 import due
 
 ROOT = Path(__file__).resolve().parents[1]; UTC = dt.timezone.utc
-STEPS = {"storm": ["--only", "gauges", "water", "rain", "surge", "reports", "nexrad"], "full": ["--daily"]}
+STEPS = {"storm": ["--only", "gauges", "water", "rain", "surge", "reports", "twin", "nexrad"], "full": ["--daily"]}
 LIMIT = {"storm": 25 * 60, "full": 95 * 60}
 NEED = ["surge.json", "rain.json", "rivers.json", "breaks.json", "tides.json", "buoys.json", "buoys_lite.json", "waterlevel.json", "eo.json", "reports.json", "erosion.json", "currents.json", "mix.json", "mix.bin", "storm/streets.json", "storm/ponds.json",
         "nx/index.json", "vol/index.json", "mx/index.json", "models/hr.json", "models/nwps.json", "models/gfswave.json", "models/hrrr.json", "models/gfs.json", "models/sst.json"]     # without one of these a tab would stay empty: then nothing is published

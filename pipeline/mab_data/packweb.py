@@ -173,9 +173,10 @@ def live(src: Path, dst: Path, log=print):
     lv, mo, eo = Bundle("data/live.png"), Bundle("data/models.png"), BySort()
     for j in sorted((src / "data/models").glob("*.json")): model(j, src, mo, lv)
     ei = Bundle("data/eo_index.png"); ei.add("data/eo.json", js(tilesets(json.loads((src / "data/eo.json").read_text()), src, eo, ei)), True)
+    if (src / "data/passes.json").exists(): ei.add("data/passes.json", js(tilesets(json.loads((src / "data/passes.json").read_text()), src, eo, ei)), True)
     for f in sorted((src / "data").rglob("*")):
         r = f.relative_to(src / "data").as_posix()
-        if not f.is_file() or r in ("manifest.json", "eo.json", "nx/index.json", "mx/index.json", "vol/index.json") or r.startswith(("models/", "storm/", "aerial/", "x/") + STILL): continue
+        if not f.is_file() or r in ("manifest.json", "eo.json", "passes.json", "nx/index.json", "mx/index.json", "vol/index.json") or r.startswith(("models/", "storm/", "aerial/", "x/") + STILL): continue
         if f.suffix == ".json": lv.add(f"data/{r}", f.read_bytes(), True)
         elif f.suffix == ".txt" and f"data/{r[:-4]}.bin" not in {**lv.ix, **ei.ix}: lv.add(f"data/{r[:-4]}.bin", b64(f))
         elif r == "mix.bin": lv.add("data/mix.bin", f.read_bytes(), True)              # street chances: mostly zeros

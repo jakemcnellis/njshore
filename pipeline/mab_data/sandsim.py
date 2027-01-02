@@ -16,7 +16,10 @@ Today's line of a street   dry part from the newest laser survey (beachfront.py)
 How exposed a street is    its dune foot, dune top and beach of today against the waves and water of every storm since May 1991 (erosion.py): how many would have reached the
                            dune, hit it hard (as hard as where Sandy took 27 m3 a metre or more), or gone over it.
 
-  python -m mab_data.sandsim     writes web/data/beach.json
+The storm that is on      its measured hours run over the beach it found, then the forecast, then the same with waves and water at the upper edge of their ranges: what is gone so far, what
+                          will be, and how bad it could be, every hour.
+
+  python -m mab_data.sandsim [hourly]     writes web/data/beach.json; hourly: only what changes from hour to hour
 """
 from __future__ import annotations
 
@@ -60,6 +63,12 @@ def start(xc): return 5. * math.floor((xc - 45) / 5)               # where the s
 def storm(z, xw, F, bar, sl):
     """run() on the stretch of a street's line that the page has too."""
     i = int(round((xw - X[0]) / DX)); j = i + 2 * (NW - 1) + 1; y, h, _ = run(z[i:j], F, bar, p=own(sl)); return np.r_[z[:i], y, z[j:]], h
+
+
+def rest(z, xw, sl):
+    """A line as it lies still under the model: three calm hours, in which faces steeper than dry sand stands slide to rest. Without this the first hour of every storm did it, and counted as a
+    cut of the dune (on 9 streets)."""
+    return storm(z, xw, ([.5] * 3, [6.] * 3, [0.] * 3, [-.6] * 3), None, sl)[0]
 
 
 def quiet(z):
@@ -114,6 +123,29 @@ def ahead(log=print):
     return pd.DataFrame(dict(t=D.index, hs=hs, tp=D.tp.values, dir=D["dir"].values, ac=D.s.values + E.AC_MSL, sh=D.s.values + E.AC_MSL + .05, depth=dep))
 
 
+STIR = 1.8                                                          # waves at buoy 44091 (m) from which the surf works on the beach: there a storm begins and ends
+
+
+def spells(W, gap=12):
+    """First and last hour of every spell of working surf: pauses under half a day bridged, three hours before and after."""
+    h = np.flatnonzero(W.hs.values >= STIR)
+    if not len(h): return []
+    c = np.flatnonzero(np.diff(h) > gap); a, b = np.r_[h[0], h[c + 1]], np.r_[h[c], h[-1]]; return [(max(int(i) - 3, 0), min(int(j) + 3, len(W) - 1)) for i, j in zip(a, b) if j - i >= 3]
+
+
+def nowadays(after, log=print):
+    """The sea since the last storm of the list, hour by hour and on for five days (twin.py): storms that are over, the one that is running or the strongest to come as (sea, hours of it that are
+    measured), and the quiet case None."""
+    from . import twin
+    M, F = twin.sea(log); M = M[M.index > after]; n = len(M); C = pd.concat([M, F]) if F is not None else M; C = C.reset_index(names="t").assign(depth=25.); past, run, best = [], None, 0.
+    for i, j in spells(C):
+        if j < n - 1: past.append(C.iloc[i:j + 1].reset_index(drop=True)); continue
+        e = float(np.clip(C.hs.values[i:j + 1] - STIR, 0, None).sum())
+        if run is None or run[1] == 0 and e > best: run = (C.iloc[i:j + 1].reset_index(drop=True), max(n - i, 0)); best = e
+        if run[1] > 0: break                                          # a storm that is on goes before any other
+    return past, run
+
+
 # ---------------- the lines
 def barfree(x, z):
     """The same sea floor without its bars: falling all the way out (pool adjacent rises), then smoothed."""
@@ -156,6 +188,11 @@ def compose(zd, nd, toe, x0, sea, xe, xb):
     k = np.abs(X - xe) < 7.5; z[k] = np.interp(X[k], X[~k], z[~k]); return z, xe
 
 
+def settle(z, zt, e0, sea, x1, xb):
+    """A line after storms with its water's edge at x1 and its bar at xb, where satellites and the live state have them; also where the storm model alone had left the edge."""
+    i = np.flatnonzero(z >= MHW); xs = X[i[-1]] if len(i) else e0; up = np.flatnonzero(z >= max((zt if np.isfinite(zt) else 2.5) - .2, 1.6)); xf = X[up[-1]] if len(up) else xs - 20; z1, e1 = compose(z, X, xf, max(xs, xf + 10), sea, x1, xb); return z1, e1, xs
+
+
 def today(log=print):
     """Lines of last summer and of today for every street with a seat on a strip."""
     from . import sandtrack as T, erosion as E
@@ -164,7 +201,9 @@ def today(log=print):
     rec = T.record(log); H = T.waves(log); now = float(hh(pd.Timestamp.now("UTC").tz_localize(None))); when = [hh("2026-09-20"), hh("2026-12-22"), now]; K = T.track(rec, H, when); tr = json.load(open(T.ROOT / "transects.json")); mid = [tr[min(int(p) * T.BLK + T.BLK // 2, len(tr) - 1)] for p in K["pos"]]; lat = np.array([utm2ll.transform(q["bx"], q["by"])[1] for q in mid]); o = np.argsort(lat); dmhw = np.array([np.median([tr[j].get("dem_mhw") or 0. for j in range(int(p) * T.BLK, min(int(p) * T.BLK + T.BLK, len(tr)))]) for p in K["pos"]])
     TL = np.array([utm2ll.transform(q["bx"], q["by"]) for q in tr]); C = {"s": [], "k": []}
     row = lambda S, k, s, q: float(np.interp(s, np.arange(len(S[k])) * 10. + 5., np.array([np.nan if v is None else v for v in S[k]], float) / q))
-    Wp = [E.past(s, log) for s in SINCE]; bad = 0
+    Wp = [E.past(s, log) for s in SINCE]; bad = 0; now_ = pd.Timestamp.now("UTC").tz_localize(None); run = None
+    try: more, run = nowadays(Wp[-1].t.iloc[-1], log); Wp += more; log(f"surf that worked since {Wp[len(SINCE) - 1].t.iloc[-1]:%b %d}: {len(more)} spells over" + (f", one from {run[0].t.iloc[0]:%b %d %H} to {run[0].t.iloc[-1]:%b %d %H} UTC, {run[1]} h of it measured" if run else ", none to come"))
+    except Exception as e: log("the sea since the last storm not read:", repr(e)[:160])                # noqa: BLE001
     for k, b in enumerate(B):
         g = R.get(str(k))
         if not g or k >= len(sea): continue
@@ -180,19 +219,62 @@ def today(log=print):
             la = b["s"][1]; i = int(np.argmin(np.hypot((TL[:, 0] - b["s"][0]) * math.cos(math.radians(la)), TL[:, 1] - la))); q = tr[i]; pt = lambda d: L[sg].sn(*utm2ll.transform(q["bx"] + d * q["nx"], q["by"] + d * q["ny"]))[1]; f = lambda v: float(np.interp(la, lat[o], v[o])); us = f(K["usual"]); xb = [float(pt(us + f(K["x"][j]))) + 8 for j in range(3)]; eb = f(K["e"][2]); usual = float(pt(us)) + 8
         else: v = row(S, "b1", s, 1); xb, eb, usual = [v, v, v], 18., np.nan
         if x1 < (xc if np.isfinite(xc) else toe) + 12 or su < (toe if np.isfinite(toe) else x0 - 40) - 5: bad += 1; continue        # the satellites' edge lies in or behind the dune: an inlet's pool or a pier, not this beach
-        nd = u["n"][ok]; z0, e0 = compose(zd[ok], nd, toe, x0, sea[k], su, xb[0]); z = z0; sl = quiet(z0); i = int(np.argmax(np.where((X > xc - 15) & (X < e0 - 10), z0, -99))) if np.isfinite(xc) else int(np.argmax(np.where((X > e0 - 150) & (X < e0 - 10), z0, -99))); xc, zc = float(X[i]), float(z0[i]); xw = start(xc); ft = foot(z0, xc, e0); toe, zt = ft if np.isfinite(ft[0]) else (toe, zt)
-        for j, W in enumerate(Wp): F_, mv = force(W, float(b["az"]), b["s"][1]); z = stand(storm(z, xw, F_, mv, sl)[0], z0, xc, zc, zt if np.isfinite(zt) else 2.5); z = regain(z, z0, zt if np.isfinite(zt) else 2.5, ((Wp[j + 1].t.iloc[0] if j + 1 < len(Wp) else pd.Timestamp.now("UTC").tz_localize(None)) - W.t.iloc[-1]).total_seconds() / 86400)
+        nd = u["n"][ok]; z0, e0 = compose(zd[ok], nd, toe, x0, sea[k], su, xb[0]); z = z0; sl = quiet(z0); i = int(np.argmax(np.where((X > xc - 15) & (X < e0 - 10), z0, -99))) if np.isfinite(xc) else int(np.argmax(np.where((X > e0 - 150) & (X < e0 - 10), z0, -99))); xc, zc = float(X[i]), float(z0[i]); xw = start(xc); z = z0 = rest(z0, xw, sl); ft = foot(z0, xc, e0); toe, zt = ft if np.isfinite(ft[0]) else (toe, zt)
+        for j, W in enumerate(Wp): F_, mv = force(W, float(b["az"]), b["s"][1]); z = stand(storm(z, xw, F_, mv, sl)[0], z0, xc, zc, zt if np.isfinite(zt) else 2.5); z = regain(z, z0, zt if np.isfinite(zt) else 2.5, ((Wp[j + 1].t.iloc[0] if j + 1 < len(Wp) else min(now_, run[0].t.iloc[0]) if run else now_) - W.t.iloc[-1]).total_seconds() / 86400)
         # the water's edge and the bar go to where satellites see them; the dune and the upper beach stay as the storms left them
-        i = np.flatnonzero(z >= MHW); xs = X[i[-1]] if len(i) else e0; zt0 = zt if np.isfinite(zt) else 2.5; up = np.flatnonzero(z >= max(zt0 - .2, 1.6)); xf = X[up[-1]] if len(up) else xs - 20; z1, e1 = compose(z, X, xf, max(xs, xf + 10), sea[k], x1, xb[2])
-        out[k] = dict(z0=z0, z1=z1, e0=e0, e1=e1, sim=xs, xw=xw, toe=toe, zt=zt, xc=xc, zc=zc, xb=xb, eb=eb, usual=usual, sl=sl, low=not (np.isfinite(zt) and zc >= 4.2 and zc - zt >= 1.2), n0=float(L[sg].sn(b["s"][0], b["s"][1])[1]))
-    n = sum(q is not None for q in out); top = np.array([q["z0"][(X >= q["xw"]) & (X < q["e0"])].max() - q["z1"][(X >= q["xw"]) & (X < q["e0"])].max() for q in out if q is not None]); log(f"lines of today: {n} of {len(B)} streets, {bad} left out (water's edge behind the dune); dune top down by over 1 ft on {int((top > .3).sum())}, over 5 ft on {int((top > 1.5).sum())}"); return B, out, K
+        z1, e1, xs = settle(z, zt, e0, sea[k], x1, xb[2]); z1 = rest(z1, xw, sl)
+        out[k] = dict(z0=z0, z1=z1, e0=e0, e1=e1, sim=xs, xw=xw, toe=toe, zt=zt, xc=xc, zc=zc, xb=xb, eb=eb, usual=usual, sl=sl, sea=sea[k], x1=x1, low=not (np.isfinite(zt) and zc >= 4.2 and zc - zt >= 1.2), n0=float(L[sg].sn(b["s"][0], b["s"][1])[1]))
+    n = sum(q is not None for q in out); top = np.array([q["z0"][(X >= q["xw"]) & (X < q["e0"])].max() - q["z1"][(X >= q["xw"]) & (X < q["e0"])].max() for q in out if q is not None]); log(f"lines of today: {n} of {len(B)} streets, {bad} left out (water's edge behind the dune); dune top down by over 1 ft on {int((top > .3).sum())}, over 5 ft on {int((top > 1.5).sum())}"); return B, out, K, run
+
+
+def ridge(z, lo):
+    """Width (m) of the front dune at the height lo: from its seaward face back to where the ground first falls below."""
+    i = np.flatnonzero(z >= lo)
+    if not len(i): return 0.
+    b = np.flatnonzero(z[:i[-1]] < lo); return float(i[-1] - (b[-1] if len(b) else -1)) * DX
 
 
 def measure(z0, z1, zt, xw=X[0]):
     """What a storm did between two lines: sand over high water (m3/m), sand of the dune (over its foot), how far the dune face, the water's edge and the beach at 1.5 m went back (m)."""
     v = lambda z, lo: float(np.clip(z - lo, 0, None).sum() * DX); zt = zt if np.isfinite(zt) else 2.5
     def last(z, lo): i = np.flatnonzero(z >= lo); return X[i[-1]] if len(i) and X[i[-1]] >= xw else xw if (z0 >= lo).any() else np.nan       # nothing that high is left: gone all the way back
-    return v(z0, MHW) - v(z1, MHW), v(z0, zt) - v(z1, zt), last(z0, zt + 1) - last(z1, zt + 1), last(z0, MHW) - last(z1, MHW), last(z0, 1.5) - last(z1, 1.5)
+    return v(z0, MHW) - v(z1, MHW), v(z0, zt) - v(z1, zt), min(last(z0, zt + 1) - last(z1, zt + 1), ridge(z0[X >= xw], zt + 1)) if (z0 >= zt + 1).any() else np.nan, last(z0, MHW) - last(z1, MHW), last(z0, 1.5) - last(z1, 1.5)
+
+
+# ---------------- the storm that is on, or the next one: what it has done so far, what it will have done, and how bad it could be
+def stronger(W, n, log=print):
+    """The same sea with waves and water at the upper edge of their tested ranges from the hour n on (ensemble.py; erosion.ahead)."""
+    from . import erosion as E
+    V = W.copy(); t = (V.t - pd.Timestamp("1970-01-01")).dt.total_seconds().values; f = np.arange(len(V)) >= n
+    try: e = json.loads((PATHS.web_data / "ensemble.json").read_text())["b"]["44091"]; q = np.array([np.nan if a is None or not b else a / b for a, b in zip(e["hi"], e["mid"])], float); g = np.isfinite(q); r = np.interp(t, np.array(e["t"], float)[g], q[g])
+    except Exception: r = np.full(len(V), 1.25)                                                                                     # noqa: BLE001
+    try: _, D = E.ahead(lambda *a: None); u = (D.hi - D.s).reindex(pd.DatetimeIndex(V.t)).interpolate(limit_direction="both").clip(0, .6).fillna(.15).values
+    except Exception: u = np.full(len(V), .15)                                                                                      # noqa: BLE001
+    V["hs"] = np.where(f, V.hs * r, V.hs); V["ac"] = np.where(f, V.ac + u, V.ac); V["sh"] = np.where(f, V.sh + u, V.sh); return V
+
+
+def live(B, L, ks, ev, log=print):
+    """Every street through the whole storm: numbers so far and at the end, for the sea as forecast and for the stronger one, and the loss by the hour town by town. Sets z1, today's line, to
+    where the measured hours have brought it. None when the sea stays too quiet to move sand."""
+    if ev is None: return None
+    W, n = ev; V = stronger(W, n, log); N = len(W); A = []; HV = np.zeros((len(ks), N), np.float32); HC = np.zeros((len(ks), N), np.float32); HS = np.zeros((len(ks), N), np.float32); I = lambda v, m=1.: [None if not np.isfinite(x) else int(round(float(x) * m)) for x in v]
+    for r, k in enumerate(ks):
+        q = L[k]; i = int(round((q["xw"] - X[0]) / DX)); j = i + 2 * (NW - 1) + 1; z0 = q["z1"][i:j]; x = X[i:j]; zt = q["zt"] if np.isfinite(q["zt"]) else 2.5; row = []
+        for w in (W, V):
+            # hours with the sea from behind the beach are left out by force(): the steps are put back on the clock
+            az, lat = float(B[k]["az"]), B[k]["s"][1]; (h_, t_, o_, e_), mv = force(w, az, lat); y, h, fr = run(z0, (h_, t_, o_, e_), mv, every=1, p=own(q["sl"])); fr = fr[1:len(h_) + 1] if len(fr) > len(h_) else fr; v = np.clip(z0 - MHW, 0, None).sum() * DX - np.clip(fr - MHW, 0, None).sum(1) * DX
+            top = lambda z: x[np.flatnonzero(z >= zt + 1)[-1]] if (z >= zt + 1).any() else x[0]; c0 = top(z0); c = np.array([c0 - top(z) for z in fr]).clip(None, ridge(z0, zt + 1)) if (z0 >= zt + 1).any() and not q["low"] else np.full(len(fr), 0.); m = len(v); a = min(n, m) - 1
+            row += [(v[a] if n else 0.) * .3987, (c[a] if n else 0.) * 3.28084, h[:a + 1, 0].max() * 3.28084 if n else np.nan, v[-1] * .3987, c[-1] * 3.28084, h[:, 0].max() * 3.28084, float(not q["low"] and h[:, 5].max() > .05)]
+            if w is V: HS[r, :m] = v * .3987; HS[r, m:] = v[-1] * .3987
+            if w is W: HV[r, :m] = v * .3987; HV[r, m:] = v[-1] * .3987; HC[r, :m] = c * 3.28084; HC[r, m:] = c[-1] * 3.28084; z_now = fr[a] if n else None
+        A.append(row)
+        if z_now is not None: q["z1"], q["e1"], _ = settle(np.r_[q["z1"][:i], z_now, q["z1"][j:]], q["zt"], q["e0"], q["sea"], q["x1"], q["xb"][2]); q["z1"] = rest(q["z1"], q["xw"], q["sl"])       # the live edge has these hours in it already
+    A = np.array(A, float); T = [B[k]["town"] for k in ks]; st = list(range(0, N, 3)) + ([N - 1] if (N - 1) % 3 else []); pk = int(np.argmax(W.hs.values)); G = {}
+    for r, t in enumerate(T): G.setdefault(t, []).append(r)
+    towns = [dict(t=t, n=len(r), v=I(np.median(HV[r][:, st], 0), 100), a=I([np.median(A[r, 0]), np.median(A[r, 3]), np.median(A[r, 10])], 10), c=[int((A[r, c] >= 3).sum()) for c in (1, 4, 11)], o=[int(A[r, c].sum()) for c in (6, 13)]) for t, r in G.items() if len(r) > 4]
+    out = dict(t0=str(W.t.iloc[0]), n=N, now=n, pk=pk, hs=round(float(W.hs.max()), 2), sea=round(float(W.ac.max()), 2), hs2=round(float(V.hs.max()), 2), sea2=round(float(V.ac.max()), 2), h=st, w=I(W.hs.values[st], 100), e=I(W.ac.values[st], 100), v=I(np.median(HV[:, st], 0), 100), v9=I(np.percentile(HV[:, st], 90, axis=0), 100), x=I(np.median(HS[:, st], 0), 100), cut=[int((HC[:, h] >= 3).sum()) for h in st], towns=towns,
+               so=dict(vol=I(A[:, 0], 10), cut=I(A[:, 1]), reach=I(A[:, 2], 10)), end=dict(vol=I(A[:, 3], 10), cut=I(A[:, 4]), reach=I(A[:, 5], 10), over=I(A[:, 6])), hi=dict(vol=I(A[:, 10], 10), cut=I(A[:, 11]), over=I(A[:, 13])))
+    log(f"the storm of {W.t.iloc[0]:%b %d %H} to {W.t.iloc[-1]:%b %d %H} UTC ({n} of {N} h measured): sand gone so far {np.median(A[:, 0]):.1f} yd3/ft on the middle street, at the end {np.median(A[:, 3]):.1f}, in the stronger case {np.median(A[:, 10]):.1f}; dune cut on {int((A[:, 4] >= 3).sum())}, {int((A[:, 11] >= 3).sum())}; over the top on {int(A[:, 6].sum())}, {int(A[:, 13].sum())}"); return out
 
 
 # ---------------- how exposed each street is
@@ -223,31 +305,63 @@ def classes(cnt, yrs, ok, low):
 def b64(a): return base64.b64encode(zlib.compress(np.ascontiguousarray(a).tobytes(), 9)).decode()
 
 
+ints = lambda v, m=1.: [None if v_ is None or not np.isfinite(v_) else int(round(float(v_) * m)) for v_ in v]
+
+
+def play(B, L, ks, name, title, W, sims, Fw, log=print):
+    """One storm over today's beach of every street: into sims (what it did) and Fw (its sea)."""
+    I = ints
+    M = []
+    for k in ks:
+        q = L[k]; F_, mv = force(W, float(B[k]["az"]), B[k]["s"][1]); z, h = storm(q["z1"], q["xw"], F_, mv, q["sl"]); M.append([*measure(q["z1"], z, q["zt"], q["xw"]), h[:, 0].max(), float(not q["low"] and h[:, 5].max() > .05)])
+    M = np.array(M, float); mv = barmove(W.hs.values); pk = int(np.argmax(W.hs.values)); sims[name] = dict(name=title, t=[str(W.t.iloc[0]), str(W.t.iloc[-1]), str(W.t.iloc[pk])], hs=round(float(W.hs.max()), 2), sea=round(float(W.ac.max()), 2), bar=round(float(mv[-1]), 1), vol=I(M[:, 0], .3987 * 10), dune=I(M[:, 1], .3987 * 10), cut=I(M[:, 2], 3.28084), edge=I(M[:, 3], 3.28084), low=I(M[:, 4], 3.28084), reach=I(M[:, 5], 3.28084 * 10), over=I(M[:, 6]))
+    Fw[name] = dict(t0=str(W.t.iloc[0]), depth=float(W.depth.iloc[0]), hs=I(W.hs, 100), tp=I(W.tp, 10), dir=I(W["dir"], 1), ac=I(W.ac, 100), sh=I(W.sh, 100))
+    log(f"{title}: sand over high water lost, yd3/ft p50 {np.nanmedian(M[:, 0]) * .3987:.1f} p90 {np.nanpercentile(M[:, 0], 90) * .3987:.1f}; dune face back over 3 ft on {int((M[:, 2] > .9).sum())} streets; over the top on {int(M[:, 6].sum())}; bars out {mv[-1] * 3.28:.0f} ft")
+
+
+def score():
+    """How the live water's edge (twin.py) stands: how far the last passes found it off on the middle street before they put it right, its range now, and the newest pass in it."""
+    try: t = json.loads((PATHS.web_data / "twin.json").read_text()); c = [q[3] for q in t.get("check", []) if q[2] >= 40]; return dict(n=len(c), off=round(float(np.median(c)), 1), sd=round(float(np.median(t["sd"])) / 10, 1), last=t["last"][0])
+    except Exception: return None                                                                                                   # noqa: BLE001
+
+
+def coming(one, log=print):
+    """The next five days over every street, as forecast and with waves and water at the upper edge of their ranges."""
+    try: W = ahead(log); one("next", "Next five days", W); one("worse", "Next five days, if they come stronger", stronger(W, 0, log))
+    except Exception as e: log("the coming days not run:", repr(e)[:160])                                                          # noqa: BLE001
+
+
+def shape(L, ks):
+    """The lines of every street and what is read off them, as beach.json holds them."""
+    I = ints; G = lambda f: [f(L[k]) for k in ks]; W5 = lambda q, z: np.round(np.interp(q["xw"] + 5. * np.arange(NW), X, q[z]) * 100); M = np.array([measure(L[k]["z0"], L[k]["z1"], L[k]["zt"], L[k]["xw"]) for k in ks], float)
+    wid = lambda z, zt: (lambda i, j: X[i[-1]] - X[j[-1]] if len(i) and len(j) else np.nan)(np.flatnonzero(z >= MHW), np.flatnonzero(z >= max(zt if np.isfinite(zt) else 2.5, 1.7)))
+    return dict(z=b64(np.diff(np.array([W5(L[k], "z1") for k in ks]), prepend=0, axis=1).astype("<i2")), s=b64(np.diff(np.array([W5(L[k], "z0") for k in ks]), prepend=0, axis=1).astype("<i2")), x0=I(G(lambda q: q["xw"])), toe=I(G(lambda q: q["toe"])), zt=I(G(lambda q: q["zt"]), 100), xc=I(G(lambda q: q["xc"])), zc=I(G(lambda q: q["zc"]), 100),
+                e0=I(G(lambda q: q["e0"]), 10), e1=I(G(lambda q: q["e1"]), 10), wid=I(G(lambda q: wid(q["z1"], q["zt"])), 3.28084), xb=I(G(lambda q: q["xb"][2])), xd=I(G(lambda q: q["xb"][1])), xs=I(G(lambda q: q["xb"][0])), eb=I(G(lambda q: q["eb"])), ub=I(G(lambda q: q["usual"])), n0=I(G(lambda q: q["n0"]), 10), sl=I(G(lambda q: q["sl"]), 1000), low=[int(L[k]["low"]) for k in ks], lost=I(M[:, 0], .3987 * 10), cut=I(M[:, 2], 3.28084))
+
+
+def hourly(log=print):
+    """Between two full runs: the beach of this hour, the storm that is on or coming, and the five days ahead. What changes slowly (exposure, old storms, ten years) stays as it is."""
+    t0 = time.time(); warnings.filterwarnings("ignore", "All-NaN|Mean of empty"); f = PATHS.web_data / "beach.json"; out = json.loads(f.read_text()); B, L, K, run_ = today(log); ks = [k for k, q in enumerate(L) if q is not None]
+    if ks != out["k"]: log("other streets than before: a full run"); return build(log)
+    now = live(B, L, ks, run_, log); sims, Fw = {}, {}
+    coming(lambda name, title, W: play(B, L, ks, name, title, W, sims, Fw, log), log)
+    out.update(shape(L, ks)); out["sim"].update(sims); out["F"].update(Fw); out["now"] = now; out["meta"].update(hour=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), live=score()); f.write_text(json.dumps(out, separators=(",", ":"))); log(f"beach of this hour: {len(ks)} streets, {time.time() - t0:.0f} s"); return out
+
+
 def build(log=print):
     """web/data/beach.json: lines, bars, storms and exposure for the Beach tab and the 3-D beach."""
     from . import erosion as E, sandtrack as T
-    t0 = time.time(); warnings.filterwarnings("ignore", "All-NaN|Mean of empty"); B, L, K = today(log); ks = [k for k, q in enumerate(L) if q is not None]; I = lambda v, m=1.: [None if v_ is None or not np.isfinite(v_) else int(round(float(v_) * m)) for v_ in v]; G = lambda f: [f(L[k]) for k in ks]
+    t0 = time.time(); warnings.filterwarnings("ignore", "All-NaN|Mean of empty"); B, L, K, run_ = today(log); ks = [k for k, q in enumerate(L) if q is not None]; now = live(B, L, ks, run_, log); I = lambda v, m=1.: [None if v_ is None or not np.isfinite(v_) else int(round(float(v_) * m)) for v_ in v]; G = lambda f: [f(L[k]) for k in ks]
     C = json.loads((E.DIR / "climate.json").read_text()); cnt, ns, yrs, ok = exposure(L, log); cls = classes(cnt, yrs, ok, np.array([q is None or q["low"] for q in L])); sims, Fw = {}, {}
-    def one(name, title, W):
-        M = []
-        for k in ks:
-            q = L[k]; F_, mv = force(W, float(B[k]["az"]), B[k]["s"][1]); z, h = storm(q["z1"], q["xw"], F_, mv, q["sl"]); M.append([*measure(q["z1"], z, q["zt"], q["xw"]), h[:, 0].max(), float(not q["low"] and h[:, 5].max() > .05)])
-        M = np.array(M, float); mv = barmove(W.hs.values); pk = int(np.argmax(W.hs.values)); sims[name] = dict(name=title, t=[str(W.t.iloc[0]), str(W.t.iloc[-1]), str(W.t.iloc[pk])], hs=round(float(W.hs.max()), 2), sea=round(float(W.ac.max()), 2), bar=round(float(mv[-1]), 1), vol=I(M[:, 0], .3987 * 10), dune=I(M[:, 1], .3987 * 10), cut=I(M[:, 2], 3.28084), edge=I(M[:, 3], 3.28084), low=I(M[:, 4], 3.28084), reach=I(M[:, 5], 3.28084 * 10), over=I(M[:, 6]))
-        Fw[name] = dict(t0=str(W.t.iloc[0]), depth=float(W.depth.iloc[0]), hs=I(W.hs, 100), tp=I(W.tp, 10), dir=I(W["dir"], 1), ac=I(W.ac, 100), sh=I(W.sh, 100))
-        log(f"{title}: sand over high water lost, yd3/ft p50 {np.nanmedian(M[:, 0]) * .3987:.1f} p90 {np.nanpercentile(M[:, 0], 90) * .3987:.1f}; dune face back over 3 ft on {int((M[:, 2] > .9).sum())} streets; over the top on {int(M[:, 6].sum())}; bars out {mv[-1] * 3.28:.0f} ft")
-    try: one("next", "Next five days", ahead(log))
-    except Exception as e: log("the coming days not run:", repr(e)[:160])           # noqa: BLE001
+    one = lambda name, title, W: play(B, L, ks, name, title, W, sims, Fw, log)
+    coming(one, log)
     TT = dict(sandy="Sandy, October 2012", jonas="Jonas, January 2016", sep26="Late September 2026", nov26="Thanksgiving 2026", dec24="Christmas Eve 2026", dec28="December 28, 2026")
     for s in PLAY: one(s, TT[s], E.past(s, log))
     # what this autumn's storms took, by the model, and what the satellites measured of the water's edge
-    M = np.array([measure(L[k]["z0"], L[k]["z1"], L[k]["zt"], L[k]["xw"]) for k in ks], float); W5 = lambda q, z: np.round(np.interp(q["xw"] + 5. * np.arange(NW), X, q[z]) * 100)
     rec = T.record(log=lambda *a: None); H = T.waves(log=lambda *a: None); grid = pd.date_range("2017-04-01", pd.Timestamp.now("UTC").tz_localize(None), freq="15D"); HT = T.track(rec, H, [g.value / 3.6e12 for g in grid]); from .shoreline import utm2ll; tr = json.load(open(T.ROOT / "transects.json")); la = [round(float(utm2ll.transform(*(lambda q: (q["bx"], q["by"]))(tr[min(int(p) * T.BLK + 5, len(tr) - 1)]))[1]), 4) for p in HT["pos"]]
-    wid = lambda z, zt: (lambda i, j: X[i[-1]] - X[j[-1]] if len(i) and len(j) else np.nan)(np.flatnonzero(z >= MHW), np.flatnonzero(z >= max(zt if np.isfinite(zt) else 2.5, 1.7)))
-    out = dict(meta=dict(built=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), dx=5, nx=NW, passes=int(len(rec["day"])), last=str(rec["day"][-1]), since=[[s, TT[s]] for s in SINCE], years=round(yrs, 1), storms=ns, until=C["until"][:10], cls=CLS, p=[float(v) for v in P], npass=int(json.loads((PATHS.web_data / "front_now.json").read_text()).get("n", 0) or 0),
+    out = dict(meta=dict(built=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), live=score(), dx=5, nx=NW, passes=int(len(rec["day"])), last=str(rec["day"][-1]), since=[[s, TT[s]] for s in SINCE], years=round(yrs, 1), storms=ns, until=C["until"][:10], cls=CLS, p=[float(v) for v in P], npass=int(json.loads((PATHS.web_data / "front_now.json").read_text()).get("n", 0) or 0),
                          test=dict(sandy=dict(streets=374, miss=.93, none=1.47, better=93, dune=6.1, guess=9.7), bars=dict(n=5823, r=.66, miss=24, none=33, years="2024-2026"), barstorm=dict(storms=10, miss=5.9, none=8.8), state=dict(storms=8, rank=.55, towns=.37), duck=dict(storms=21, better=16)), barlaw=list(BARLAW), method=" ".join(__doc__.split("Today's line")[0].split())),
-               k=ks, z=b64(np.diff(np.array([W5(L[k], "z1") for k in ks]), prepend=0, axis=1).astype("<i2")), s=b64(np.diff(np.array([W5(L[k], "z0") for k in ks]), prepend=0, axis=1).astype("<i2")),
-               x0=I(G(lambda q: q["xw"])), toe=I(G(lambda q: q["toe"])), zt=I(G(lambda q: q["zt"]), 100), xc=I(G(lambda q: q["xc"])), zc=I(G(lambda q: q["zc"]), 100), e0=I(G(lambda q: q["e0"]), 10), e1=I(G(lambda q: q["e1"]), 10), wid=I(G(lambda q: wid(q["z1"], q["zt"])), 3.28084), xb=I(G(lambda q: q["xb"][2])), xd=I(G(lambda q: q["xb"][1])), xs=I(G(lambda q: q["xb"][0])), eb=I(G(lambda q: q["eb"])), ub=I(G(lambda q: q["usual"])), n0=I(G(lambda q: q["n0"]), 10), sl=I(G(lambda q: q["sl"]), 1000),
-               low=[int(L[k]["low"]) for k in ks], lost=I(M[:, 0], .3987 * 10), cut=I(M[:, 2], 3.28084), cls=[int(v) for v in cls[ks]], exp=dict(reach=[int(v) for v in cnt[0, 0][ks]], hard=[int(v) for v in cnt[0, 1][ks]], over=[int(v) for v in cnt[0, 2][ks]], reach0=[int(v) for v in cnt[1, 0][ks]], hard0=[int(v) for v in cnt[1, 1][ks]]), sim=sims, F=Fw,
+               k=ks, **shape(L, ks), now=now, cls=[int(v) for v in cls[ks]], exp=dict(reach=[int(v) for v in cnt[0, 0][ks]], hard=[int(v) for v in cnt[0, 1][ks]], over=[int(v) for v in cnt[0, 2][ks]], reach0=[int(v) for v in cnt[1, 0][ks]], hard0=[int(v) for v in cnt[1, 1][ks]]), sim=sims, F=Fw,
                hist=dict(t0=str(grid[0].date()), step=15, n=len(grid), lat=la, v=b64(np.clip(np.round(HT["x"]), -127, 127).astype(np.int8)), e=int(round(float(HT["e"][-1].mean()))), mean=I(HT["x"].mean(1))))
     try:                                                                       # ten years of the water's edge
         from . import longrun as LR
@@ -259,4 +373,5 @@ def build(log=print):
 
 
 if __name__ == "__main__":
-    build(lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True))
+    import sys
+    (hourly if sys.argv[1:] == ["hourly"] else build)(lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True))

@@ -6,7 +6,7 @@ Pumped sand the jobs the papers and the state's coastal survey report (JOBS); wh
             the satellites: the month in the job's time when the edge went out most, then the year after against the same months of the year before. Under 8 m: not counted.
 Rate        straight line with a yearly swing through the months since the last pumping (from the fourth month on) or since 2017, heavy outliers weighted down; only where
             two years or more stand. The range is two standard errors, months leaning on each other counted as fewer.
-Today       the mean of the last five weeks (beachnow.py) against all months of the record and against the same time of the other years.
+Today       the live water's edge (twin.py) against all months of the record and against the same time of the other years.
 Contains modified Copernicus Sentinel data.
 
   python -m mab_data.longrun make     reads cache/erosion/shore*_YYYY.json and writes static_edges.npz
@@ -122,8 +122,14 @@ def rate(y, a):
     r1 = np.clip(np.corrcoef(e[1:], e[:-1])[0, 1], 0, .9); se = np.sqrt((w ** 2 * e ** 2).sum() / max((w ** 2).sum() - 4, 1) * np.linalg.inv((A * (w ** 2)[:, None]).T @ A)[1, 1] * (1 + r1) / (1 - r1)); return float(c[1]), float(2 * se)
 
 
-def now(d, window=36, tau=12.0):
-    """The edge of today on every line, as beachnow.edge takes it: the last five weeks, the newer the heavier, no pass more than 30 m from the middle of the last ten weeks."""
+def now(d, r="", window=36, tau=12.0):
+    """The edge of today on every line, as beachnow.edge takes it: the live state (twin.py); where that is missing the last five weeks, the newer the heavier, no pass more than 30 m from the
+    middle of the last ten weeks."""
+    try:
+        from . import twin
+        q = twin.live(r, lambda *a: None)["x"][-1]
+        if len(q) == len(d["transects"]) and np.isfinite(q).mean() > .95: return q
+    except Exception: pass                                           # noqa: BLE001
     T = np.array([dt.datetime.fromisoformat(q.replace("Z", "+00:00")).timestamp() / 86400 for q in d["dates"]]); X = np.array([[np.nan if v is None else v for v in r] for r in d["x"]], float); t = T.max(); mid = np.nanmedian(X[T >= t - 75], 0); m = T >= t - window; l = np.clip(X[m], mid - 30, mid + 30); w = np.exp(-(t - T[m]) / tau)[:, None] * np.isfinite(l); return np.where(w.sum(0) > .25, np.nansum(np.nan_to_num(l) * w, 0) / np.maximum(w.sum(0), 1e-6), mid)
 
 
@@ -131,7 +137,7 @@ def streets(ks, B, log=print):
     """For beach.json: ten years of the edge at every street against today's, pumped sand, rate, usual for the season. Feet unless it says metres."""
     warnings.filterwarnings("ignore", "All-NaN|Mean of empty"); D = {}
     for r in REC:
-        P, _, d = record(r); S = along(P, 2); D[r] = dict(S=S, now=along(now(d)[None], 2)[0], pu=pumped(P, np.array([t["c"][1] for t in d["transects"]])), c=np.array([t["c"] for t in d["transects"]]))
+        P, _, d = record(r); S = along(P, 2); D[r] = dict(S=S, now=along(now(d, r)[None], 2)[0], pu=pumped(P, np.array([t["c"][1] for t in d["transects"]])), c=np.array([t["c"] for t in d["transects"]]))
     n = max(len(q["S"]) for q in D.values()); V = np.full((len(ks), n), -128, np.int8); out = dict(pump=[], left=[], rate=[], err=[], usual=[], low=[], rank=[]); last = n - 1; cal = last % 12
     for i, k in enumerate(ks):
         lo, la = B[k]["s"]; best = min(((np.hypot((q["c"][:, 0] - lo) * np.cos(np.radians(la)), q["c"][:, 1] - la) * 111320).min(), r) for r, q in D.items()); q = D[best[1]]; j = int(np.argmin(np.hypot((q["c"][:, 0] - lo) * np.cos(np.radians(la)), q["c"][:, 1] - la))); y = np.full(n, np.nan); y[:len(q["S"])] = q["S"][:, j]; z = q["now"][j]

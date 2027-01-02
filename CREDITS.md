@@ -16,7 +16,9 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 **HRDPS, GDPS, GDPS-GEML.** Data Source: Environment and Climate Change Canada. Changed: cut to this area and resampled. [Terms](https://eccc-msc.github.io/open-data/licence/readme_en/)
 
-**Satellites.** Contains modified Copernicus Sentinel data 2017 to 2026. Sentinel-1 and Sentinel-2 passes, read through Element 84 Earth Search and the Microsoft Planetary Computer. Landsat: USGS, public domain. [Terms](https://sentinels.copernicus.eu/web/sentinel/terms-conditions)
+**Satellites.** Contains modified Copernicus Sentinel data 2017 to 2027. Sentinel-1 and Sentinel-2 passes, read through Element 84 Earth Search and the Microsoft Planetary Computer. Landsat: USGS, public domain. [Terms](https://sentinels.copernicus.eu/web/sentinel/terms-conditions)
+
+**Clouds every 20 minutes, the coast every day.** We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GOES-19 GeoColor: NOAA and CIRA. True colour of VIIRS on NOAA-20 and NOAA-21: NASA and NOAA. Cut to this area, recompressed, the daily pictures brightened. [Terms](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
 
 **Elevation where the surveys have none.** Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. [Terms](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 
@@ -40,7 +42,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (118)
+## Every source (124)
 
 ### Seafloor and land elevation
 
@@ -134,6 +136,7 @@ The page and the programs in this repository have no open licence yet. Until one
 - [Dunes days before and after Hurricane Sandy: EAARL-B lidar of 26 Oct and 1 to 5 Nov 2012, Data Series 767](https://pubs.usgs.gov/ds/767/): USGS, 1 m
 - [Every storm since 1991: waves at buoys 44025 and 44009, water at the Atlantic City gauge](https://www.ndbc.noaa.gov/station_history.php?station=44025): NOAA NDBC and CO-OPS, hourly
 - [A surf model was learnt on the Field Research Facility's beach surveys, waves and water levels at Duck, North Carolina, 2001 to 2026. It did well there and not in New Jersey, so the app shows only how it scored](https://frfdataportal.erdc.dren.mil/): U.S. Army Corps of Engineers, Field Research Facility, Coastal and Hydraulics Laboratory, 70 lines, 21 storms tried
+- [Ten years of the water's edge, every clear pass since 2017: contains modified Copernicus Sentinel data. Dates of pumped sand: the papers and the Stockton Coastal Research Center's reports, linked at each beach](https://registry.opendata.aws/sentinel-2-l2a-cogs/): ESA Copernicus; worked out by this app, 100 m of coast, by the month
 - [Where the sandbars lie, every clear pass since 2017: contains modified Copernicus Sentinel data](https://registry.opendata.aws/sentinel-2-l2a-cogs/): ESA Copernicus; worked out by this app, about 0.6 mile of coast, every few days
 - [Methods: Storm Erosion Index (Miller and Livermont 2008; its New Jersey record and thresholds, Lemke and Miller 2021), wave runup (Stockdon and others 2006), dune attack (Larson and others 2004)](https://doi.org/10.3390/jmse9121428): published papers; worked out by this app
 
@@ -189,7 +192,7 @@ The page and the programs in this repository have no open licence yet. Until one
 
 ### Satellite, Manasquan Inlet to Little Egg Inlet
 
-- [Newest cloud-free photo (Sentinel-2C)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): ESA Copernicus Sentinel-2 L2A via Microsoft Planetary Computer, 10 m
+- [Newest photo (Sentinel-2C)](https://earth-search.aws.element84.com/v1): ESA Copernicus Sentinel-2 L2A via Element 84 Earth Search (AWS), 10 m
 - [Newest radar pass (Sentinel-1D, VV)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc): ESA Copernicus Sentinel-1 radiometrically terrain corrected (RTC) via Microsoft Planetary Computer, 10 m (about 20 m resolution)
 - [Water / land mask (NDWI, with MNDWI for surf foam)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): Sentinel-2 L2A and Landsat Collection 2 Level-2 via Microsoft Planetary Computer, ~15 m
 - [Beach edges close up (6094 cells split into 8 x 8 parts)](https://registry.opendata.aws/nj-imagery): Source: NJ Office of Information Technology, Office of GIS. 2025 orthophotos via the New Jersey Statewide Digital Aerial Imagery Catalog (registry.opendata.aws/nj-imagery). Derivative product, made by the MAB Bathymetry & Swell app: water/land parts (about 1.9 m) classified from the NJOGIS 2025 orthophotos with a classifier trained per photo tile on the Sentinel-2/Landsat water mask, and kept only in cells where that mask sees both. Not original NJOGIS data; no endorsement by NJOGIS is implied., 6-inch photo; parts ~1.9 m
@@ -197,7 +200,7 @@ The page and the programs in this repository have no open licence yet. Until one
 
 ### Satellite, Sea Girt to Sandy Hook
 
-- [Newest cloud-free photo (Sentinel-2B)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): ESA Copernicus Sentinel-2 L2A via Microsoft Planetary Computer, 10 m
+- [Newest photo (Sentinel-2C)](https://earth-search.aws.element84.com/v1): ESA Copernicus Sentinel-2 L2A via Element 84 Earth Search (AWS), 10 m
 - [Newest radar pass (Sentinel-1D, VV)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc): ESA Copernicus Sentinel-1 radiometrically terrain corrected (RTC) via Microsoft Planetary Computer, 10 m (about 20 m resolution)
 - [Water / land mask (NDWI, with MNDWI for surf foam)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): Sentinel-2 L2A and Landsat Collection 2 Level-2 via Microsoft Planetary Computer, ~15 m
 - [Beach edges close up (2948 cells split into 8 x 8 parts)](https://registry.opendata.aws/nj-imagery): Source: NJ Office of Information Technology, Office of GIS. 2025 orthophotos via the New Jersey Statewide Digital Aerial Imagery Catalog (registry.opendata.aws/nj-imagery). Derivative product, made by the MAB Bathymetry & Swell app: water/land parts (about 1.9 m) classified from the NJOGIS 2025 orthophotos with a classifier trained per photo tile on the Sentinel-2/Landsat water mask, and kept only in cells where that mask sees both. Not original NJOGIS data; no endorsement by NJOGIS is implied., 6-inch photo; parts ~1.9 m
@@ -205,7 +208,7 @@ The page and the programs in this repository have no open licence yet. Until one
 
 ### Satellite, Brigantine to Ocean City
 
-- [Newest cloud-free photo (Sentinel-2B)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): ESA Copernicus Sentinel-2 L2A via Microsoft Planetary Computer, 10 m
+- [Newest photo (Sentinel-2C)](https://earth-search.aws.element84.com/v1): ESA Copernicus Sentinel-2 L2A via Element 84 Earth Search (AWS), 10 m
 - [Newest radar pass (Sentinel-1D, VV)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc): ESA Copernicus Sentinel-1 radiometrically terrain corrected (RTC) via Microsoft Planetary Computer, 10 m (about 20 m resolution)
 - [Water / land mask (NDWI, with MNDWI for surf foam)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): Sentinel-2 L2A and Landsat Collection 2 Level-2 via Microsoft Planetary Computer, ~15 m
 - [Beach edges close up (6317 cells split into 8 x 8 parts)](https://registry.opendata.aws/nj-imagery): Source: NJ Office of Information Technology, Office of GIS. 2025 orthophotos via the New Jersey Statewide Digital Aerial Imagery Catalog (registry.opendata.aws/nj-imagery). Derivative product, made by the MAB Bathymetry & Swell app: water/land parts (about 1.9 m) classified from the NJOGIS 2025 orthophotos with a classifier trained per photo tile on the Sentinel-2/Landsat water mask, and kept only in cells where that mask sees both. Not original NJOGIS data; no endorsement by NJOGIS is implied., 6-inch photo; parts ~1.9 m
@@ -213,8 +216,17 @@ The page and the programs in this repository have no open licence yet. Until one
 
 ### Satellite, Ocean City to Cape May
 
-- [Newest cloud-free photo (Sentinel-2B)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): ESA Copernicus Sentinel-2 L2A via Microsoft Planetary Computer, 10 m
+- [Newest photo (Sentinel-2C)](https://earth-search.aws.element84.com/v1): ESA Copernicus Sentinel-2 L2A via Element 84 Earth Search (AWS), 10 m
 - [Newest radar pass (Sentinel-1D, VV)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc): ESA Copernicus Sentinel-1 radiometrically terrain corrected (RTC) via Microsoft Planetary Computer, 10 m (about 20 m resolution)
 - [Water / land mask (NDWI, with MNDWI for surf foam)](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a): Sentinel-2 L2A and Landsat Collection 2 Level-2 via Microsoft Planetary Computer, ~15 m
 - [Beach edges close up (12582 cells split into 8 x 8 parts)](https://registry.opendata.aws/nj-imagery): Source: NJ Office of Information Technology, Office of GIS. 2025 orthophotos via the New Jersey Statewide Digital Aerial Imagery Catalog (registry.opendata.aws/nj-imagery). Derivative product, made by the MAB Bathymetry & Swell app: water/land parts (about 1.9 m) classified from the NJOGIS 2025 orthophotos with a classifier trained per photo tile on the Sentinel-2/Landsat water mask, and kept only in cells where that mask sees both. Not original NJOGIS data; no endorsement by NJOGIS is implied., 6-inch photo; parts ~1.9 m
 - [Wet and dry sand on the ocean beach (experimental)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc): Sentinel-1 RTC; tide from NOAA CO-OPS Atlantic City, 10 m
+
+### Satellite, every day and every 20 minutes
+
+- [Clouds: GOES-19 GeoColor (NOAA, CIRA)](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS), about 1 km
+- [The coast every day: VIIRS on NOAA-20 and NOAA-21, true colour, brightened by this app](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS), 250 m
+
+### Satellite, every pass along the beach
+
+- [Strips and the water's edge of every Sentinel-2 pass: contains modified Copernicus Sentinel data](https://registry.opendata.aws/sentinel-2-l2a-cogs/): ESA Copernicus via Element 84 Earth Search; cut and worked out by this app, 10 m

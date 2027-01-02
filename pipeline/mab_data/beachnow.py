@@ -1,7 +1,7 @@
 """The beach of today on the beachfront strip (beachfront.py): where the water's edge is, where the sandbars are, and how high the dune stands as a cliff.
 
-Water's edge   measured: every clear Sentinel-2 pass of the last five weeks (shoreline.py, moved to mean high water for tide and wave setup), the newer the
-               heavier, one pass never by more than 30 m from the middle of the last ten. One pass is good to about 15 to 19 m, the mean of ten to about 5 to 7.
+Water's edge   the live state of twin.py: a filter that every clear Sentinel-2 pass puts right (shoreline.py, moved to mean high water for tide, wave setup and the last
+               high tide) and the measured waves carry on in between. Where it fails, the mean of the last five weeks' passes as before.
 Sandbars       measured: where the same satellite sees waves break, averaged over the passes since the last big storm (10 m cells): the crest of the bar lies
                under the white water. How high a bar stands is not seen; that comes from the laser surveys' usual bar.
 Dune cliffs    reported and estimated: the state's inspectors give the highest cliff of a town after a storm (REPORTS, with where it was read). Where in the town it
@@ -100,13 +100,17 @@ def lean(name, s):
 
 def edge(log=print, tau=12.0, window=36):
     """The water's edge now (mean high water, m from the strip's line) at the satellite's own lines, and how it stood in the last summer that is over (or, from July on, this one)."""
+    from . import twin
     out = {}
     for f, segs in ((PATHS.web_data / "sat_shorelines.json", ("lbi", "bar", "man")), (PATHS.cache / "replay_ac/sat_shorelines.json", ("abs", "bri"))):
+        try: q_ = twin.live("ac" if segs[0] == "abs" else "", log); now_, su_ = q_["x"][-1], q_["summer"]                              # the live state of the edge (twin.py): on passes it had not seen it missed by 11.4 m where the five-week mean missed by 13.5 (15.4 and 22.9 around Atlantic City)
+        except Exception as e: now_ = su_ = None; log("live edge not there, the five-week mean instead:", repr(e)[:160])          # noqa: BLE001
         d = json.load(open(f)); a, b, c = (np.array([t[k] for t in d["transects"]]) for k in "abc"); k = F.kx(c[:, 1]); u = np.c_[(b[:, 0] - a[:, 0]) * k, (b[:, 1] - a[:, 1]) * F.KY]; u /= np.hypot(*u.T)[:, None]; X = np.array([[np.nan if v is None else v for v in r] for r in d["x"]], float); T = np.array([dt.datetime.fromisoformat(q.replace("Z", "+00:00")).timestamp() / 86400 for q in d["dates"]]); now = T.max()
         for n in segs:
             L = F.Line(n); s0, n0 = L.sn(c[:, 0], c[:, 1]); s1, n1 = L.sn(c[:, 0] + u[:, 0] * 50 / k, c[:, 1] + u[:, 1] * 50 / F.KY); i = np.flatnonzero((np.abs(n0) < 260) & (s0 > 5) & (s0 < L.len - 5) & (n1 - n0 > 35)); i = i[np.argsort(s0[i])]; P = n0[i] + (n1 - n0)[i] / 50 * X[:, i]
             m = T >= now - window; last = P[m]; mid = np.nanmedian(P[T >= now - 75], 0); last = np.clip(last, mid - 30, mid + 30); w = np.exp(-(now - T[m]) / tau)[:, None] * np.isfinite(last); x = np.where(w.sum(0) > .25, np.nansum(np.nan_to_num(last) * w, 0) / np.maximum(w.sum(0), 1e-6), mid); eff = w.sum(0) ** 2 / np.maximum((w ** 2).sum(0), 1e-9)
-            y = dt.datetime.fromtimestamp(now * 86400, UTC); y = y.year - (y.month < 7); day = lambda q: dt.datetime.fromisoformat(q).replace(tzinfo=UTC).timestamp() / 86400; su = np.nanmedian(P[(T >= day(f"{y}-06-15")) & (T < day(f"{y}-09-22"))], 0); sp = np.nanmedian(P[(T >= day("2025-01-15")) & (T < day("2025-04-20"))], 0); le = lean(n, s0[i]); out[n] = dict(s=s0[i], x=x - le, eff=eff, summer=su - le, y25=sp - le, last=dt.datetime.fromtimestamp(now * 86400, UTC).strftime("%Y-%m-%dT%H:%MZ"), n=int(m.sum()))
+            if now_ is not None and len(now_) == X.shape[1]: q = n0[i] + (n1 - n0)[i] / 50 * now_[i]; x = np.where(np.isfinite(q), q, x)
+            y = dt.datetime.fromtimestamp(now * 86400, UTC); y = y.year - (y.month < 7); day = lambda q: dt.datetime.fromisoformat(q).replace(tzinfo=UTC).timestamp() / 86400; su = np.nanmedian(P[(T >= day(f"{y}-06-15")) & (T < day(f"{y}-09-22"))], 0); sp = np.nanmedian(P[(T >= day("2025-01-15")) & (T < day("2025-04-20"))], 0); le = lean(n, s0[i]); su = n0[i] + (n1 - n0)[i] / 50 * su_[i] if su_ is not None and len(su_) == X.shape[1] else su; out[n] = dict(s=s0[i], x=x - le, eff=eff, summer=su - le, y25=sp - le, last=dt.datetime.fromtimestamp(now * 86400, UTC).strftime("%Y-%m-%dT%H:%MZ"), n=int(m.sum()))
     return out
 
 
