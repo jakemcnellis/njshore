@@ -44,7 +44,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (132)
+## Every source (134)
 
 ### Seafloor and land elevation
 
@@ -152,6 +152,8 @@ The page and the programs in this repository have no open licence yet. Until one
 - [Depth of Barnegat Inlet: channel surveys of July 13 to September 29, 2026, filled in between the lines sailed](https://nauticalcharts.noaa.gov/data/bluetopo.html): U.S. Army Corps of Engineers, Philadelphia District, through NOAA Office of Coast Survey BlueTopo of December 21, 2026 (CC0). Not for navigation
 - [Barnegat Inlet, water's edge in spring 2025 against November 17, 2026 to January 1, 2027: contains modified Copernicus Sentinel data](https://registry.opendata.aws/sentinel-2-l2a-cogs/): ESA Copernicus; worked out by this app
 - [Casino Pier in 3-D: outline from the 2025 state aerial photos (NJ Office of GIS, derived), deck height and swing tower from the USGS laser survey flown in spring 2019, pilings and sand from photos and video taken there in December 2026; hidden pilings and the sand under water are estimated](https://www.usgs.gov/3d-elevation-program): USGS 3D Elevation Program (public domain); tide from NOAA CO-OPS Atlantic City; worked out by this app
+- [Wildwood's piers in 3-D: sand, decks, roofs and rides from the laser surveys of August to September 2017, April 3, 2019 and July 2, 2020; pilings, railings and most posts are estimated](https://registry.opendata.aws/noaa-coastal-lidar/): USACE JALBTCX via NOAA Digital Coast; USGS 3D Elevation Program (public domain); worked out by this app, about 3 points per square metre
+- [Wildwood's piers from the air, spring 2025. Source: NJ Office of Information Technology, Office of GIS. A derived product, not an original NJOGIS photo: toned, resampled, cut and recompressed by this app](https://registry.opendata.aws/nj-imagery): NJOGIS, 0.25 to 1 m here
 - [Ground of the beachfront: USGS 3DEP lidar 2018 and 2019, USACE and NOAA topobathy lidar 2010 to 2022, the newest at every spot](https://registry.opendata.aws/noaa-coastal-lidar/): USGS; USACE and NOAA NGS via NOAA Digital Coast, 1 m
 - [Piers, boardwalks, walkovers, fences, walls, rides and breakwaters: Overture Maps (ODbL), cut down by this app; the cut-down copy is under the same licence](https://docs.overturemaps.org/attribution/): Overture Maps Foundation; © OpenStreetMap contributors, December 2026
 - [Groins and jetties: NOAA Continually Updated Shoreline Product, and ridges this app found in the lidar](https://geodesy.noaa.gov/CUSP/): NOAA National Geodetic Survey
