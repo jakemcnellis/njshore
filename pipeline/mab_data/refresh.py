@@ -90,6 +90,8 @@ def sources_list(model_ids):
         ("Wind (short-range, convection-allowing)", "HRRR", "NOAA/NCEP", "3 km", "https://registry.opendata.aws/noaa-hrrr-pds/"),
         ("Wind (short-range, convection-allowing)", "RRFS", "NOAA/NCEP", "3 km", "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rrfs/"),
         ("Wind (short-range, convection-allowing)", "GFS", "NOAA/NCEP", "0.25° (to 5 days)", "https://registry.opendata.aws/noaa-gfs-bdp-pds/"),
+        ("Wind (short-range, convection-allowing)", "GEFS ensemble (31 runs) off the shore, as a chance this app has tested", "NOAA/NCEP", "0.5°, 6-hourly, 5 days", "https://registry.opendata.aws/noaa-gefs/"),
+        ("Wind (short-range, convection-allowing)", "Wind readings at four places since 2021, to learn that chance from", "NOAA Integrated Surface Database (ISD), accessed January 2, 2027", "hourly", "https://registry.opendata.aws/noaa-isd/"),
         ("Surf forecast inputs", "USACE NCMP topobathy lidar 2017 / 2020 / 2022", "USACE JALBTCX via NOAA Digital Coast", "1 m", "https://registry.opendata.aws/noaa-coastal-lidar/"),
         ("Surf forecast inputs", "BlueTopo", "NOAA Office of Coast Survey", "4 m", "https://nauticalcharts.noaa.gov/data/bluetopo.html"),
         ("Surf forecast inputs", "TIGER/Line roads and places (street names)", "US Census Bureau", "2024", "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html"),
@@ -255,6 +257,9 @@ def fresh_list(have, checks):
     en = load(PATHS.web_data / "ensemble.json")
     if en:
         add("ensemble", "Waves", "GEFS-Wave ensemble, 31 runs", "ensemble", (en.get("meta") or {}).get("run"), "run")
+    tr = load(PATHS.web_data / "trust.json")
+    if tr:
+        add("trust", "Wind", "How far to trust the wind, GEFS 31 runs", "trust", (tr.get("meta") or {}).get("run"), "run")
     er = load(PATHS.web_data / "erosion.json")
     if er:
         add("erosion", "Storm", "Sand and dune forecast", "erosion", (er.get("meta") or {}).get("built"), "worked out")
@@ -305,7 +310,7 @@ def dem_step(log) -> bool:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--daily", action="store_true"); ap.add_argument("--full", action="store_true")
-    ap.add_argument("--only", nargs="*", default=None, help="nwps gfswave ecwam hrrr rrfs gfs obs gauges hr bars depth surf water surge reports sand ensemble shoreline sandbars sst currents eo suite rain nexrad topo ortho usgs dem")
+    ap.add_argument("--only", nargs="*", default=None, help="nwps gfswave ecwam hrrr rrfs gfs obs gauges hr bars depth surf water surge reports sand ensemble trust shoreline sandbars sst currents eo suite rain nexrad topo ortho usgs dem")
     a = ap.parse_args(argv)
     todo = set(a.only or [])
     if a.daily or a.full:
@@ -486,6 +491,12 @@ def main(argv=None):
             ensemble.build(log); ok("ensemble")
         except Exception as e:  # noqa: BLE001
             log("wave ensemble FAILED", repr(e)[:200])
+    if todo & {"gfs", "surf", "trust"}:                      # how far to trust the wind forecast: how much NOAA's 31 runs part off the shore (trust.py)
+        from . import trust
+        try:
+            trust.build(log); ok("trust")
+        except Exception as e:  # noqa: BLE001 - the last one stays, and its hours run out on the page
+            log("trust in the wind FAILED", repr(e)[:200])
     if todo & {"surf", "surge", "obs", "sand", "shoreline"} and all((PATHS.web_data / f"{n}.json").exists() for n in ("breaks", "surge", "survey", "sandwatch")):
         from . import erosion               # the storm ahead against every one since 1991, and wave attack on each dune (erosion.py): after surf, surge and sand
         try:

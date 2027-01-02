@@ -192,6 +192,7 @@ def manifest(model_ids, sources, fresh=None, stale_h=12):
     man["files"]["sandwatch"] = "data/sandwatch.json"      # sand watch (weekly.py)
     man["files"]["survey"] = "data/survey.json"            # beach surveys (survey.py), static
     man["files"]["ensemble"] = "data/ensemble.json"        # the wave ensemble at the buoys with its tested band (ensemble.py)
+    man["files"]["trust"] = "data/trust.json"              # how far to trust the wind forecast (trust.py)
     man["files"]["erosion"] = "data/erosion.json"          # the storm's pull on the sand and each dune's risk (erosion.py)
     man["files"]["beach"] = "data/beach.json"              # every street's beach of today, its sandbar, its exposure, and six storms run over it (sandsim.py)
     man["files"]["currents"] = "data/currents.json"        # measured surface currents (currents.py)
