@@ -34,6 +34,8 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 **Radar.** NEXRAD Level 2 and Level 3 of the National Weather Service, served by NSF Unidata on Amazon Web Services; MRMS by NOAA NSSL and NCEP. State and county lines: US Census Bureau through us-atlas (ISC licence, Mike Bostock). Towns: Natural Earth, public domain. [Terms](https://registry.opendata.aws/noaa-nexrad/)
 
+**How long forecasts last, and chances of rain (Models tab).** Worked out by this app from NOAA's archives; not NOAA products. NOAA Multi-Radar/Multi-Sensor System (MRMS) was accessed on January 2, 2027 from https://registry.opendata.aws/noaa-mrms-pds. NOAA Global Historical Climatology Network Daily (GHCN-D) was accessed on January 2, 2027 from https://registry.opendata.aws/noaa-ghcn. NOAA Integrated Surface Database (ISD) was accessed on January 2, 2027 from https://registry.opendata.aws/noaa-isd. Forecasts of NOAA's GFS and HRRR since 2021, from the same registry. How it was done: research/expiry in this project's repository. [Terms](https://registry.opendata.aws/collab/noaa/)
+
 **Reports.** Facts from newspapers, stations, towns and public posts, each with its source and a link. Shortened in this project's own words by an AI (Claude) and held against the map. No texts or pictures of others are kept here.
 
 **Program in the page.** MapLibre GL JS 5.24.1, © MapLibre contributors, 3-Clause BSD licence. Its licence text, with the notices of the parts it is made of: lib/LICENSE.txt. [Terms](https://github.com/maplibre/maplibre-gl-js)
@@ -42,7 +44,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (128)
+## Every source (129)
 
 ### Seafloor and land elevation
 
@@ -193,6 +195,7 @@ The page and the programs in this repository have no open licence yet. Until one
 - [AIFS ensemble](https://www.ecmwf.int/en/forecasts/datasets/open-data): ECMWF, 51 AI members
 - [AIGEFS mean](https://www.emc.ncep.noaa.gov/): NOAA, 31 AI members
 - [HGEFS mean](https://www.emc.ncep.noaa.gov/): NOAA, 62 members, AI + physics
+- [Airport winds (ISD), rain gauges (GHCN-Daily) and radar rain (MRMS), for the dates and chances in this tab](https://registry.opendata.aws/collab/noaa/): NOAA NCEI, NSSL and NCEP, 2021 to 2026
 
 ### Satellite, Manasquan Inlet to Little Egg Inlet
 

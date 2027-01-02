@@ -115,7 +115,7 @@ def sources_list(model_ids):
               ("Radar", "MRMS mosaic of all radars, and rain totals", "NOAA NSSL / NCEP", "1 km, 2 min", "https://registry.opendata.aws/noaa-mrms-pds/"),
               ("Radar", "State and county lines; towns", "US Census Bureau (via us-atlas); Natural Earth", "1:10 million", "https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html")]
     if (PATHS.web_data / "mx/index.json").exists():
-        s += [("Weather models", m["name"], m["by"], m["res"], m["url"]) for m in json.load(open(PATHS.web_data / "mx/index.json"))["models"]]
+        s += [("Weather models", m["name"], m["by"], m["res"], m["url"]) for m in json.load(open(PATHS.web_data / "mx/index.json"))["models"]] + [("Weather models", "Airport winds (ISD), rain gauges (GHCN-Daily) and radar rain (MRMS), for the dates and chances in this tab", "NOAA NCEI, NSSL and NCEP", "2021 to 2026", "https://registry.opendata.aws/collab/noaa/")]
     out = [dict(group=g, name=n, by=b, res=r, url=u, when="") for g, n, b, r, u in s]
     sm = mm.get("sst") or {}
     for o in out:
