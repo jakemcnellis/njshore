@@ -5,14 +5,14 @@ HRRRCast is NOAA's experimental AI copy of the HRRR storm model. On 31 December 
 **The plan:** log 30 days. If the static is there on at least 25, write it up for NOAA's Global Systems Laboratory. If not, say so here and stop. A day counts when the ripples of one HRRRCast member are at least five times the HRRR's in the middle one of that day's runs.
 
 <!--count-->
-**2 of 30 days logged, static on 2.** First run 2026-12-31 00:00 UTC, last 2027-01-01 12:00 UTC, 7 runs.
+**2 of 30 days logged, static on 2.** First run 2026-12-31 00:00 UTC, last 2027-01-01 18:00 UTC, 8 runs.
 
 | 12 hours ahead, middle run | HRRR | HRRRCast, one member | HRRRCast, average |
 |---|---|---|---|
 | Ripples under 40 km at 300 hPa, m/s | 0.11 | 1.91 | 0.58 |
-| Wind energy at 80-160 km, times the HRRR's | 1 | 14.7 | 5.7 |
-| Wind miss at 300 hPa, m/s | 4.2 | 10.3 | 9.6 |
-| Wind miss at 500 hPa, m/s | 3.3 | 5.2 | 4.7 |
+| Wind energy at 80-160 km, times the HRRR's | 1 | 14.7 | 5.3 |
+| Wind miss at 300 hPa, m/s | 4.3 | 10.8 | 10.2 |
+| Wind miss at 500 hPa, m/s | 3.3 | 5.1 | 4.7 |
 | Wind miss at 850 hPa, m/s | 2.6 | 3.0 | 2.6 |
 | Wind miss at 10 m, m/s | 2.4 | 2.4 | 2.0 |
 <!--/count-->
