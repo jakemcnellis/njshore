@@ -138,12 +138,16 @@ def static(src: Path, dst: Path, log=print, dem_ix=None):
     n = st.save(dst); more = {b.name: b.save(dst) for b in [old, pv, fr, *ph] if b.ix}; vf = {**st.ix, **old.ix, **pv.ix, **fr.ix}; [vf.update(b.ix) for b in ph]; (dst / "data/still.json").write_text(json.dumps({**vf, "_size": {st.name: n, **more}})); log("still", len(st.ix), "files", round(n / 1e6, 1), "MB;", {k: round(v / 1e6, 1) for k, v in more.items()})
 
 
+ROOM = 92e6                                                     # all that a refresh writes: with the still files the app's host takes 268 MB in all
+
+
 def tilesets(o, src: Path, eo: Bundle, live: Bundle):
     """eo.json: every {path, packs, tiles} set goes to the satellite bundle, every "x.txt" mask to the live one."""
     if isinstance(o, dict):
         if {"path", "packs", "tiles"} <= o.keys() and isinstance(o["tiles"], dict):
             cur, tiles, cache = bytearray(), {}, {}
-            for k, (p, a, ln) in sorted(o["tiles"].items(), key=lambda q: (q[1][0], q[1][1])):
+            zs = ("10/", "11/", "12/", "13/") if o["path"].startswith("eo/radar") else ("14/",) if o["path"].startswith("eo/pass/") else None      # the radar sees in squares of 65 ft: 50 ft a dot is enough; a strip along the beach is looked at close up only
+            for k, (p, a, ln) in sorted(((k, v) for k, v in o["tiles"].items() if zs is None or k.startswith(zs)), key=lambda q: (q[1][0], q[1][1])):
                 if p not in cache: cache = {p: (src / o["path"] / f"{o['packs'][p]}.txt").read_text()}
                 b = base64.b64decode(cache[p][a:a + ln]); tiles[k] = [0, len(cur), len(b)]; cur += b
             eo.add(o["path"] + "/all.bin", cur); return {**o, "packs": ["all.bin"], "tiles": tiles}
@@ -173,14 +177,13 @@ def live(src: Path, dst: Path, log=print):
     lv, mo, eo = Bundle("data/live.png"), Bundle("data/models.png"), BySort()
     for j in sorted((src / "data/models").glob("*.json")): model(j, src, mo, lv)
     ei = Bundle("data/eo_index.png"); ei.add("data/eo.json", js(tilesets(json.loads((src / "data/eo.json").read_text()), src, eo, ei)), True)
-    if (src / "data/passes.json").exists(): ei.add("data/passes.json", js(tilesets(json.loads((src / "data/passes.json").read_text()), src, eo, ei)), True)
     for f in sorted((src / "data").rglob("*")):
         r = f.relative_to(src / "data").as_posix()
         if not f.is_file() or r in ("manifest.json", "eo.json", "passes.json", "nx/index.json", "mx/index.json", "vol/index.json") or r.startswith(("models/", "storm/", "aerial/", "x/") + STILL): continue
         if f.suffix == ".json": lv.add(f"data/{r}", f.read_bytes(), True)
         elif f.suffix == ".txt" and f"data/{r[:-4]}.bin" not in {**lv.ix, **ei.ix}: lv.add(f"data/{r[:-4]}.bin", b64(f))
         elif r == "mix.bin": lv.add("data/mix.bin", f.read_bytes(), True)              # street chances: mostly zeros
-    B = [lv, mo, ei, *eo.values()]
+    B = []
     for name, sub in (("radar", "nx"), ("suite", "mx"), ("vol", "vol")):  # raw frame files of the radar and weather-model tabs and whole radar volumes, as they are; the host takes 32 MiB a file at most
         b, k = Bundle(f"data/{name}.png"), 0
         if (src / "data" / sub / "index.json").exists(): b.add(f"data/{sub}/index.json", (src / "data" / sub / "index.json").read_bytes(), True)
@@ -188,7 +191,14 @@ def live(src: Path, dst: Path, log=print):
             if b.b and len(b.b) + f.stat().st_size > 24e6: B.append(b); k += 1; b = Bundle(f"data/{name}{k}.png")
             b.add(f"data/{sub}/{f.name}", f.read_bytes())
         if b.ix: B.append(b)
-    [b.mark() for b in B]; now = {b.name for b in B}
+    if (src / "data/passes.json").exists():                     # as many passes along the beach, the newest first, as the rest leaves room for: a wide storm fills the radar
+        P_ = json.loads((src / "data/passes.json").read_text()); room = ROOM - sum(len(b.b) for b in [*B, lv, mo, ei, *eo.values()])
+        for q in P_["passes"]:
+            if not q.get("tiles"): continue
+            n = sum(v[2] for k, v in q["tiles"]["tiles"].items() if k.startswith("14/")) * 3 // 4; room = room - n if n <= room else 0
+            if not room: q.pop("tiles"); q["old"] = 1
+        ei.add("data/passes.json", js(tilesets(P_, src, eo, ei)), True)
+    B = [lv, mo, ei, *eo.values(), *B]; [b.mark() for b in B]; now = {b.name for b in B}
     for old in (dst / "data").glob("*.png"):
         if re.fullmatch(r"(live|models|eo|eo_[a-z]+|radar\d*|suite\d*|vol\d*)(-[0-9a-f]{8})?\.png", old.name) and f"data/{old.name}" not in now: old.unlink()
     n = [b.save(dst) for b in B]; man = json.loads((src / "data/manifest.json").read_text())

@@ -19,7 +19,7 @@ A free storm, flood, surf and radar map of the New Jersey shore, down to the str
 | Radar | NEXRAD scans as they come in, a forecast of the next 90 minutes, storms in 3-D from whole Level 2 scans that the page unpacks in the browser |
 | Surf | Breaker height, type and distance for 955 streets, checked against satellite passes |
 | Waves, Wind, Water, Models | Our 128 m wave map, NOAA and ECMWF wave models, sea temperature, measured currents, 20 weather models side by side |
-| Seafloor, Satellite | 1 m to 3.7 m ground and seafloor; every Sentinel-2 pass along the beach as a film, with the water's edge it found; the whole coast every day; clouds every 20 minutes; the newest radar pass |
+| Seafloor, Satellite | 1 m to 3.7 m ground and seafloor; every Sentinel-2 pass along the beach as a film, with the water's edge it found; the whole coast every day; clouds every half hour; the newest radar pass |
 
 ![Two pictures from the 3-D tab: the beach at Beach Haven from a drone, and a street with the water set 2 ft above an ordinary high tide](site/icons/three.jpg)
 

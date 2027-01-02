@@ -1,4 +1,4 @@
-"""The looks from space between two close passes: the weather satellite every twenty minutes, and the whole coast in colour every day.
+"""The looks from space between two close passes: the weather satellite every half hour, and the whole coast in colour every day.
 
 Clouds   GOES-19 GeoColor, about 0.6 mile, the last eight hours. By day true colour, by night clouds over a still picture of the city lights.
 Days     VIIRS on NOAA-20 and NOAA-21, true colour, 250 m, early every afternoon, the last two weeks: of a day's two passes the one with less cloud over our shore. Muddy water after a storm
@@ -19,7 +19,7 @@ from .config import PATHS
 GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best"; SRC = "Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS)"
 Z1, X1, Y1 = 7, (36, 38), (47, 49)                                  # the weather satellite: Virginia to Massachusetts
 Z2, X2, Y2 = 9, (148, 151), (192, 195)                              # the daily picture: Delaware Bay to New York
-STEP, HOURS, DAYS = 20, 8, 14
+STEP, HOURS, DAYS = 30, 8, 12
 
 
 def _ll(z, x, y): n = 2 ** z; return x / n * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
@@ -58,7 +58,7 @@ def build(log=print):
             try: im = picture("GOES-East_ABI_GeoColor", w, Z1, X1, Y1, "png", ex)
             except Exception as e: log("GOES", w, repr(e)[:100]); break                                                                                    # noqa: BLE001 - the service is down: what is there stays
             if im is None: miss += 1; continue
-            K[w] = _jpg(im, 76); new += 1
+            K[w] = _jpg(im, 68); new += 1
         if not K: K = C
         L = {}; got = 0; lut = np.clip(255 * (np.arange(256) / 255.) ** .72 * 1.06, 0, 255).astype(np.uint8)
         for k in range(DAYS):
@@ -73,7 +73,7 @@ def build(log=print):
                 if (A.max(2) < 6).mean() > .5: n -= 1; continue                                                     # the day's pass has not come in yet
                 S = shore(A.shape); c = float((A[S].min(1) > 88).mean())                                             # cloud over the shore and the water off it
                 if best is None or c < best[0]: best = (c, name, im)
-            if best: L[d] = [d, best[1], round(100 * best[0]), n, _jpg(Image.fromarray(lut[np.asarray(best[2])]), 80)]; got += 1
+            if best: L[d] = [d, best[1], round(100 * best[0]), n, _jpg(Image.fromarray(lut[np.asarray(best[2])]), 74)]; got += 1
             elif have: L[d] = have[0]
     out = dict(built=now.strftime("%Y-%m-%dT%H:%MZ"), src=SRC, clouds=dict(box=box(Z1, X1, Y1), f=[[k, K[k]] for k in sorted(K)]), days=dict(box=box(Z2, X2, Y2), f=[L[k] for k in sorted(L)])); f.write_text(json.dumps(out, separators=(",", ":"))); log(f"looks from space: {len(K)} of the weather satellite ({new} new, {miss} not there, newest {max(K) if K else '-'}), {len(L)} days ({got} new), {f.stat().st_size / 1e6:.1f} MB, {time.time() - t0:.0f} s"); return out
 

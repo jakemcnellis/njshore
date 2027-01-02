@@ -165,8 +165,8 @@ def eo_sources():
             out.append(dict(group=g, name="Wet and dry sand on the ocean beach (experimental)", by=f"Sentinel-1 RTC; tide from NOAA CO-OPS {st}", res="10 m", url=pc + "sentinel-1-rtc", when=hm(Wt["datetime"])))
     try:
         lk = json.loads((PATHS.web_data / "looks.json").read_text())
-        out.append(dict(group="Satellite, every day and every 20 minutes", name="Clouds: GOES-19 GeoColor (NOAA, CIRA)", by=lk["src"], res="about 1 km", url="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api", when=hm(lk["clouds"]["f"][-1][0])))
-        out.append(dict(group="Satellite, every day and every 20 minutes", name="The coast every day: VIIRS on NOAA-20 and NOAA-21, true colour, brightened by this app", by=lk["src"], res="250 m", url="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api", when=lk["days"]["f"][-1][0]))
+        out.append(dict(group="Satellite, every day and every half hour", name="Clouds: GOES-19 GeoColor (NOAA, CIRA)", by=lk["src"], res="about 1 km", url="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api", when=hm(lk["clouds"]["f"][-1][0])))
+        out.append(dict(group="Satellite, every day and every half hour", name="The coast every day: VIIRS on NOAA-20 and NOAA-21, true colour, brightened by this app", by=lk["src"], res="250 m", url="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api", when=lk["days"]["f"][-1][0]))
     except Exception:  # noqa: BLE001 - not built yet
         pass
     out.append(dict(group="Satellite, every pass along the beach", name="Strips and the water's edge of every Sentinel-2 pass: contains modified Copernicus Sentinel data", by="ESA Copernicus via Element 84 Earth Search; cut and worked out by this app", res="10 m", url="https://registry.opendata.aws/sentinel-2-l2a-cogs/", when="every 2 to 5 days"))
@@ -447,7 +447,7 @@ def main(argv=None):
         except Exception as e:  # noqa: BLE001 - the last look stays, with its date on it
             log("satellite passes FAILED", repr(e)[:200])
     if todo & {"eo", "passes", "water", "goes"}:
-        # clouds every 20 minutes and the whole coast every day (goes.py), from NASA's open imagery service: in every run, also the hourly one
+        # clouds every half hour and the whole coast every day (goes.py), from NASA's open imagery service: in every run, also the hourly one
         from . import goes
         try:
             goes.build(log); ok("goes")

@@ -483,7 +483,7 @@ async function binSlice(path, off, len) {        // bytes [off, off+len) of a pa
 const fetchBin = async p => { const v = VF.get(p); return v ? binSlice(v[0], v[1], v[2]) : p.endsWith('.png') ? unpng((await getBytes(p))[1]) : unb64(new TextDecoder().decode((await getBytes(p))[1])); };
 const jsonOf = u => JSON.parse(new TextDecoder().decode(u));
 const fetchJSON = async p => { const v = VF.get(p); if (!v) return jsonOf((await getBytes(p))[1]); const b = await binSlice(v[0], v[1], v[2]); return jsonOf(v[3] ? await inflate(b) : b); };
-const imgType = b => b[0] === 0x52 ? 'image/webp' : b[0] === 0xff ? 'image/jpeg' : 'image/png';
+const imgType = b => b[4] === 0x66 && b[5] === 0x74 ? 'image/avif' : b[0] === 0x52 ? 'image/webp' : b[0] === 0xff ? 'image/jpeg' : 'image/png';
 const bitmapOf = b => createImageBitmap(new Blob([b], { type: imgType(b) }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 async function inflate(buf) {
   const ds = new DecompressionStream('deflate');
@@ -7394,7 +7394,7 @@ function psEdge(q, key = 'v') { const F = []; let L = []; const put = () => { if
 const psRef = () => { const d = PS.d, n = d.show.length; return d.show.slice().reverse().find(i => d.passes[i].e && d.passes[i].see > 85) ?? d.show[n - 1]; };      // the oldest good one of the list: what the beach was like before the autumn's storms
 // ---------------- on the map: one layer for a pass, the next one warms up behind it
 function psLayer(i) {
-  const id = 'ps' + i; if (!map || map.getLayer(id)) return id; map.addSource(id, { type: 'raster', tiles: [`mabimg://pass${i}/{z}/{x}/{y}`], tileSize: 256, minzoom: 12, maxzoom: 14, bounds: [-74.62, 39.25, -73.95, 40.16] });
+  const id = 'ps' + i; if (!map || map.getLayer(id)) return id; map.addSource(id, { type: 'raster', tiles: [`mabimg://pass${i}/{z}/{x}/{y}`], tileSize: 256, minzoom: 14, maxzoom: 14, bounds: [-74.62, 39.25, -73.95, 40.16] });
   map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 260 }, 'raster-fade-duration': 0 } }, map.getLayer('psl0') ? 'psl0' : undefined); PS.on.add(i); return id;
 }
 function psLines() {
@@ -7423,7 +7423,7 @@ const psName = () => { const B = DATA.breaks, c = PS.k >= 0 ? psLL(PS.k, 60) : n
 function psMini() {                              // what the folded panel shows: the film
   const d = PS.d; if (!d) { if (!PS.none) psReady().then(x => { if (x && S.mode === 'sat' && S.satView === 'photo') { renderDock(); psShow(); } }); return PS.none ? '' : '<p class="note" style="margin:0 0 6px">Loading the passes…</p>'; }
   return `<div class="bcg psg"><button class="play" id="psGo" aria-label="Play every pass, oldest first">${PS.tm ? '❚❚' : '▶'}</button><p id="psW"></p></div>
-    <div class="psf" id="psF" role="listbox" aria-label="Satellite passes, newest first"><button class="psq all" data-ps="-1" aria-pressed="${PS.i < 0}"><span>Newest<br>look<br>everywhere</span><b>All</b></button>${d.passes.map((q, i) => q.tiles ? `<button class="psq" data-ps="${i}" aria-pressed="${i === PS.i}"><canvas width="124" height="172"></canvas><b>${psDay(q.ms)}</b></button>` : `<div class="psq no" title="${esc(psAt(q.ms))}"><span>clouds</span><b>${psDay(q.ms)}</b></div>`).join('')}</div>`;
+    <div class="psf" id="psF" role="listbox" aria-label="Satellite passes, newest first"><button class="psq all" data-ps="-1" aria-pressed="${PS.i < 0}"><span>Newest<br>look<br>everywhere</span><b>All</b></button>${d.passes.map((q, i) => q.old ? '' : q.tiles ? `<button class="psq" data-ps="${i}" aria-pressed="${i === PS.i}"><canvas width="124" height="172"></canvas><b>${psDay(q.ms)}</b></button>` : `<div class="psq no" title="${esc(psAt(q.ms))}"><span>clouds</span><b>${psDay(q.ms)}</b></div>`).join('')}</div>`;
 }
 function psHTML() {
   const d = PS.d; if (!d) return ''; const nx = d.next.filter(q => Date.parse(q[0]) > Date.now())[0];
@@ -7454,7 +7454,7 @@ function psBind() {
 // the beach in the middle of the map is the one the film and the chart are about; a tap on the beach picks another
 function psHere(lon, lat) { if (!PS.d || S.mode !== 'sat' || S.satView !== 'photo') return; const k = psLine(lon, lat); if (k < 0 || k === PS.k) return; PS.k = k; const n = $('#psN'); if (n) n.textContent = `Water's edge at ${psName()}`; psChart(); clearTimeout(PS.ft); PS.ft = setTimeout(psFilm, 250); psShow(); }
 function psMap() { if (PS.mp || !map) return; PS.mp = 1; map.on('moveend', e => { if (!PS.tm && map.getZoom() > 11) { const o = innerWidth < 760 ? map.unproject([innerWidth / 2, innerHeight * .3]) : map.getCenter(); psHere(o.lng, o.lat); } }); map.on('click', e => { if (S.mode === 'sat' && S.satView === 'photo' && map.getZoom() > 11.5) psHere(e.lngLat.lng, e.lngLat.lat); }); }
-// ================= clouds every 20 minutes, the coast every day (phase 17) =================
+// ================= clouds every half hour, the coast every day (phase 17) =================
 // data/looks.json (goes.py): the weather satellite's last eight hours and the daily colour picture of the last two weeks, both from NASA's open imagery service.
 const LK = { d: null, p: null, i: {}, tm: 0, c: new Map() }, lkOn = () => S.mode === 'sat' && (S.satView === 'clouds' || S.satView === 'days'), lkS = () => LK.d && LK.d[S.satView];
 function lkReady() { return LK.p || (LK.p = J('looks').then(d => { if (!d) { LK.p = null; return null; } LK.d = d; LK.i = { clouds: d.clouds.f.length - 1, days: d.days.f.length - 1 }; return d; }).catch(e => { console.warn('looks', e); LK.p = null; return null; })); }
@@ -7465,7 +7465,7 @@ function lkShow() {
   if (!src) { map.addSource('lk', { type: 'image', url, coordinates: c }); map.addLayer({ id: 'lk', type: 'raster', source: 'lk', paint: { 'raster-fade-duration': 0 } }, map.getLayer('psl0') ? 'psl0' : map.getLayer('breaks') ? 'breaks' : 'sel'); } else if (LK.at !== url) src.updateImage({ url, coordinates: c }); LK.at = url; vis('lk', true); lkWords(); updBadge();
 }
 function lkStop() { if (LK.tm) { clearInterval(LK.tm); LK.tm = 0; const b = $('#lkGo'); if (b) b.textContent = '▶'; } }
-function lkPlay() { const v = S.satView, n = lkS().f.length; if (LK.tm) { lkStop(); return; } if (LK.i[v] >= n - 1) LK.i[v] = 0; $('#lkGo').textContent = '❚❚'; let hold = 0; LK.tm = setInterval(() => { if (!lkOn() || S.satView !== v || document.hidden) { lkStop(); return; } if (LK.i[v] >= n - 1) { if (v === 'days' || ++hold > 4) { if (v === 'days') { lkStop(); return; } hold = 0; LK.i[v] = 0; } } else LK.i[v]++; lkShow(); }, v === 'clouds' ? 230 : 900); }
+function lkPlay() { const v = S.satView, n = lkS().f.length; if (LK.tm) { lkStop(); return; } if (LK.i[v] >= n - 1) LK.i[v] = 0; $('#lkGo').textContent = '❚❚'; let hold = 0; LK.tm = setInterval(() => { if (!lkOn() || S.satView !== v || document.hidden) { lkStop(); return; } if (LK.i[v] >= n - 1) { if (v === 'days' || ++hold > 4) { if (v === 'days') { lkStop(); return; } hold = 0; LK.i[v] = 0; } } else LK.i[v]++; lkShow(); }, v === 'clouds' ? 320 : 900); }
 function lkGo() { lkReady().then(d => { if (!d || !lkOn()) return; const b = S.satView === 'clouds' ? [[-77.4, 38.3], [-71.6, 41.5]] : [[-75.25, 38.95], [-73.45, 40.55]], nar = innerWidth < 760; map.fitBounds(b, { padding: nar ? { top: 110, bottom: innerHeight * .44, left: 6, right: 6 } : { top: 60, bottom: 40, left: 420, right: 40 }, duration: 900 }); lkShow(); }); }
 function lkWords() {
   const v = S.satView, s = lkS(), i = LK.i[v], q = s.f[i], h = $('#lkH'), e = $('#lkS'), r = $('#lkT'); if (!h) return; h.textContent = lkWhen(v, i); const t = lkTime(v, i); e.textContent = v === 'clouds' ? `GOES-19, ${ago(t)}` : `${q[1]}, ${q[2] > 70 ? 'clouds over the shore' : q[2] > 20 ? 'some cloud' : 'clear over the shore'}`; if (r && +r.value !== i) r.value = i;
@@ -7475,7 +7475,7 @@ function lkMini() {
   return `<div class="twb"><button class="play" id="lkGo" aria-label="Play">${LK.tm ? '❚❚' : '▶'}</button><div class="twl"><div class="twh"><b id="lkH"></b><span id="lkS"></span></div><input id="lkT" type="range" min="0" max="${s.f.length - 1}" value="${LK.i[v]}" aria-label="${v === 'clouds' ? 'Time of the picture' : 'Day of the picture'}"></div></div>`;
 }
 function lkBody() {
-  const v = S.satView, s = lkS(); if (!s) return ''; return v === 'clouds' ? `<p class="note">The weather satellite looks at us every ten minutes from 22,000 miles up; here are every 20 minutes of the last ${Math.round((lkTime('clouds', s.f.length - 1) - lkTime('clouds', 0)) / 36e5)} hours, about an hour behind. One dot is over half a mile. By day true colour; at night low clouds are blue, high ones white, and the city lights are a still picture.</p><p class="note">GOES-19 GeoColor, NOAA and CIRA. ${esc(LK.d.src)}.</p>`
+  const v = S.satView, s = lkS(); if (!s) return ''; return v === 'clouds' ? `<p class="note">The weather satellite looks at us every ten minutes from 22,000 miles up; here is every half hour of the last ${Math.round((lkTime('clouds', s.f.length - 1) - lkTime('clouds', 0)) / 36e5)} hours, about an hour behind. One dot is over half a mile. By day true colour; at night low clouds are blue, high ones white, and the city lights are a still picture.</p><p class="note">GOES-19 GeoColor, NOAA and CIRA. ${esc(LK.d.src)}.</p>`
     : `<p class="note">Two satellites photograph the whole coast early every afternoon; this is the clearer look of each day, on the map a few hours later. One dot is 800 ft, too coarse for the beach itself, good for what the water does: after a storm the sand and mud it stirred up show as pale green along the shore and out of the inlets.</p>
     <div class="nbr">${s.f.map((q, i) => [q, i]).reverse().map(([q, i]) => `<button class="brow nod" data-lk="${i}"><span><b>${esc(lkWhen('days', i))}</b><small>${esc(q[1])}</small></span><em>${q[2] > 70 ? 'clouds' : q[2] > 20 ? 'some cloud' : 'clear'}<small>over the shore</small></em></button>`).join('')}</div><p class="note">VIIRS true colour, NASA and NOAA; brightened. ${esc(LK.d.src)}.</p>`;
 }

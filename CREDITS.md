@@ -18,7 +18,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 **Satellites.** Contains modified Copernicus Sentinel data 2017 to 2027. Sentinel-1 and Sentinel-2 passes, read through Element 84 Earth Search and the Microsoft Planetary Computer. Landsat: USGS, public domain. [Terms](https://sentinels.copernicus.eu/web/sentinel/terms-conditions)
 
-**Clouds every 20 minutes, the coast every day.** We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GOES-19 GeoColor: NOAA and CIRA. True colour of VIIRS on NOAA-20 and NOAA-21: NASA and NOAA. Cut to this area, recompressed, the daily pictures brightened. [Terms](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
+**Clouds every half hour, the coast every day.** We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). GOES-19 GeoColor: NOAA and CIRA. True colour of VIIRS on NOAA-20 and NOAA-21: NASA and NOAA. Cut to this area, recompressed, the daily pictures brightened. [Terms](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
 
 **Elevation where the surveys have none.** Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. [Terms](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 
@@ -222,7 +222,7 @@ The page and the programs in this repository have no open licence yet. Until one
 - [Beach edges close up (12582 cells split into 8 x 8 parts)](https://registry.opendata.aws/nj-imagery): Source: NJ Office of Information Technology, Office of GIS. 2025 orthophotos via the New Jersey Statewide Digital Aerial Imagery Catalog (registry.opendata.aws/nj-imagery). Derivative product, made by the MAB Bathymetry & Swell app: water/land parts (about 1.9 m) classified from the NJOGIS 2025 orthophotos with a classifier trained per photo tile on the Sentinel-2/Landsat water mask, and kept only in cells where that mask sees both. Not original NJOGIS data; no endorsement by NJOGIS is implied., 6-inch photo; parts ~1.9 m
 - [Wet and dry sand on the ocean beach (experimental)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc): Sentinel-1 RTC; tide from NOAA CO-OPS Atlantic City, 10 m
 
-### Satellite, every day and every 20 minutes
+### Satellite, every day and every half hour
 
 - [Clouds: GOES-19 GeoColor (NOAA, CIRA)](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS), about 1 km
 - [The coast every day: VIIRS on NOAA-20 and NOAA-21, true colour, brightened by this app](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api): Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS), 250 m

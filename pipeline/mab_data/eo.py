@@ -202,6 +202,14 @@ def webp(rgba: np.ndarray, q: int = 78) -> bytes:
     buf = io.BytesIO(); im.save(buf, "WEBP", quality=q, method=4); return buf.getvalue()
 
 
+def avif(rgba: np.ndarray, q: int = 50) -> bytes:
+    """A photo or radar tile: as good as webp at 78 and a third smaller."""
+    from PIL import Image, features
+    if not features.check("avif"): return webp(rgba)
+    im = Image.fromarray(np.ascontiguousarray(rgba[..., :3]), "RGB") if rgba[..., 3].min() == 255 else Image.fromarray(np.ascontiguousarray(rgba), "RGBA")
+    buf = io.BytesIO(); im.save(buf, "AVIF", quality=q, speed=7); return buf.getvalue()
+
+
 def down2(rgba: np.ndarray) -> np.ndarray:
     """Half-size RGBA, averaging colour over the opaque pixels only (no dark fringe at no-data edges)."""
     H, W = rgba.shape[:2]; out = np.zeros((H // 2, W // 2, 4), np.uint8)
@@ -213,13 +221,13 @@ def down2(rgba: np.ndarray) -> np.ndarray:
     return out
 
 
-def pyramid(rgba14: np.ndarray, keep14: set, zmin: int = 10, q: int = 78, log=print) -> dict:
+def pyramid(rgba14: np.ndarray, keep14: set, zmin: int = 10, q: int = 50, log=print) -> dict:
     """Tiles z14 (only where keep14) down to zmin (all), from one z14 focus-grid RGBA image."""
     tiles = {}; img = rgba14
     for z in range(14, zmin - 1, -1):
         for x, y, blk in cut_tiles(img, z, keep14 if z == 14 else None):
             if blk[..., 3].max() > 0:
-                tiles[(z, x, y)] = webp(blk, q)
+                tiles[(z, x, y)] = avif(blk, q)
         if z > zmin:
             img = down2(img)
     log("  tiles", {z: sum(1 for k in tiles if k[0] == z) for z in range(zmin, 15)}, f"{sum(map(len, tiles.values())) / 1e6:.1f} MB")
@@ -576,7 +584,7 @@ def radar(days: int = 40, log=print, force: bool = False) -> dict:
     rgba = np.zeros((H14, W14, 4), np.uint8); rgba[..., 0] = (v * .93).astype(np.uint8); rgba[..., 1] = (v * .97).astype(np.uint8); rgba[..., 2] = v.astype(np.uint8)
     rgba[..., 3] = np.where(np.isfinite(dB), 255, 0); del v
     freq = np.load(C("eo_freq13.npy")).astype(np.float32)
-    tiles = pyramid(rgba, coast_tiles14(freq), q=72, log=log); del rgba
+    tiles = pyramid(rgba, coast_tiles14(freq), q=46, log=log); del rgba
     plat = it0.properties.get("platform", "sentinel-1").replace("sentinel", "Sentinel"); plat = plat[:-1] + plat[-1].upper()
     meta = dict(platform=plat, datetime=when.strftime("%Y-%m-%dT%H:%M:%SZ"), ids=[i.id for i in pick],
                 orbit=it0.properties.get("sat:orbit_state"), rel_orbit=it0.properties.get("sat:relative_orbit"), pol="VV", res="10 m (about 20 m resolution)",
