@@ -7328,7 +7328,7 @@ const inRing = (p, q) => { const b = q.b, R = q.p; if (p[0] < b[0] || p[0] > b[2
 const inletAt = p => INLETS.find(q => inRing(p, q)) || null;
 const inCross = (a, b, c, d) => { const s = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0; };
 const inletCut = (a, b) => INLETS.find(q => { const w = q.b; if (Math.max(a[0], b[0]) < w[0] || Math.min(a[0], b[0]) > w[2] || Math.max(a[1], b[1]) < w[1] || Math.min(a[1], b[1]) > w[3]) return false; if (inRing(a, q) || inRing(b, q)) return true; for (let i = 0, j = q.p.length - 1; i < q.p.length; j = i++) if (inCross(a, b, q.p[j], q.p[i])) return true; return false; }) || null;
-const IL = { ref: {"f": "data/inlet-314cff26.png", "o": 2120436, "n": 14637}, d: null, p: null, mk: [], on: { photo: true, sand: true, depth: true } };
+const IL = { ref: {"f": "data/inlet-1c3fdb40.png", "o": 2120436, "n": 14637}, d: null, p: null, mk: [], on: { photo: true, sand: true, depth: true } };
 const ilKm = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(a[1] * D2R), a[1] - b[1]) * 111.32;
 // the satellites' edge of now nearest to a place: [its point, metres seaward of it (minus: landward), km away]
 function ilEdge(p) { const d = IL.d; if (!d) return null; let m = 1e9, b = null, l = null; d.now.forEach((L, i) => L.forEach((q, j) => { const e = ilKm(p, q); if (e < m) { m = e; b = q; l = d.land[i][j]; } })); if (m > .42) return null; const c = Math.cos(p[1] * D2R) * 111320, ux = (b[0] - l[0]) * c, uy = (b[1] - l[1]) * 111320, h = Math.hypot(ux, uy); return [l, ((p[0] - b[0]) * c * ux + (p[1] - b[1]) * 111320 * uy) / h, m]; }
