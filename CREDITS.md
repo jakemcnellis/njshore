@@ -44,7 +44,7 @@ NJ Shore Live is an experimental map, not for dispatch, navigation, or deciding 
 
 The page and the programs in this repository have no open licence yet. Until one is chosen here, all rights in them stay with the owner of the repository; data keep the terms of their sources above.
 
-## Every source (129)
+## Every source (132)
 
 ### Seafloor and land elevation
 
@@ -88,6 +88,9 @@ The page and the programs in this repository have no open licence yet. Until one
 - [National Assessment of Shoreline Change](https://pubs.usgs.gov/of/2010/1119/): USGS, 50 m transects
 - [Sentinel-2 L2A satellite shorelines](https://earth-search.aws.element84.com/v1): ESA Copernicus via Element 84 Earth Search, 10 m pixels
 - [Sandbars from Sentinel-2 wave-breaking foam (experimental)](https://earth-search.aws.element84.com/v1): ESA Copernicus via Element 84 Earth Search; NDBC 44091, 10 m pixels, last 45 days
+- [Stone Harbor Point and the Wildwoods: water's edge, overwash and the gap behind the point, every clear pass since 2017: contains modified Copernicus Sentinel-2 data](https://registry.opendata.aws/sentinel-2-l2a-cogs/): ESA Copernicus; worked out by this app, 10 m pixels, every few days
+- [Stone Harbor Point from the air, spring 2025, and outlines drawn from the photos of about 1930, 2002, 2007, 2012 and 2015. Source: NJ Office of Information Technology, Office of GIS. Derived products, not original NJOGIS photos: toned, resampled, cut and traced by this app](https://registry.opendata.aws/nj-imagery): NJOGIS, 1 m here
+- [Laser surveys the edges at the south end are checked against: 2010, winter 2013 to 2014, 2017, 2020, 2022](https://registry.opendata.aws/noaa-coastal-lidar/): USACE and NOAA NGS via NOAA Digital Coast, 1 m
 
 ### Water temperature
 

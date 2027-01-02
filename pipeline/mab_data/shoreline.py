@@ -165,9 +165,12 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
     path = Path(path) if path else PATHS.web_data / "sat_shorelines.json"
     prev = json.load(open(path)) if path.exists() else None
     trans = trans or transects(); nT = len(trans); now = pd.Timestamp(until, tz="UTC") if until else pd.Timestamp.now(tz="UTC")
-    if prev and len(prev["transects"]) == nT and prev["meta"].get("v") != 2 and not until:
+    if prev and len(prev["transects"]) == nT and prev["meta"].get("v", 1) < 2 and not until:
         try: prev = again(prev, trans, log); json.dump(prev, open(path, "w"), separators=(",", ":"))
         except Exception as e: log("record not read anew, the old one goes on:", repr(e)[:160])                       # noqa: BLE001
+    if prev and len(prev["transects"]) == nT and prev["meta"].get("v") == 2 and not until:
+        try: prev = retide(prev, trans, log); json.dump(prev, open(path, "w"), separators=(",", ":"))
+        except Exception as e: log("tide of the record not put right, tried again next time:", repr(e)[:160])          # noqa: BLE001
     since = pd.Timestamp(prev["dates"][-1]) + pd.Timedelta(hours=1) if prev and len(prev["transects"]) == nT else pd.Timestamp(start, tz="UTC")
     lon_b, lat_b = utm2ll.transform([t["x0"] for t in trans] + [t["x1"] for t in trans], [t["y0"] for t in trans] + [t["y1"] for t in trans])
     items = list(Client.open(STAC).search(collections=["sentinel-2-l2a"], bbox=[min(lon_b) - .01, min(lat_b) - .01, max(lon_b) + .01, max(lat_b) + .01],
@@ -178,10 +181,6 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
         done = [r for r in ex.map(lambda it: _safe(_process_item, it, groups), items) if r]
     wl = coops_water_level("8534720", since - pd.Timedelta(days=1), now, "NAVD", "water_level")
     wav = ndbc_history("44091", list(range(since.year, now.year + 1)))
-
-    def at(series, t, win=2):
-        s = series[(series.index >= t - pd.Timedelta(hours=win)) & (series.index <= t + pd.Timedelta(hours=win))].dropna()
-        return float(np.interp(t.value, s.index.asi8, s.values)) if len(s) >= 2 else None
     by = {}
     for d in done:
         e = by.setdefault(d["date"][:10], dict(date=d["date"], sat=d["sat"], obs={}))
@@ -206,7 +205,7 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
     med = np.nanmedian(X, 0); mad = np.nanmedian(np.abs(X - med), 0) + 3; X[np.abs(X - med) > 4 * 1.4826 * mad] = np.nan
     stats, calm = _stats(X, metas, now)
     ll = lambda x, y: [round(v, 6) for v in utm2ll.transform(x, y)]
-    out = dict(meta=dict(method=" ".join(__doc__.split("Method")[1].split("`update()`")[0].split()), mhw_navd88=MHW_NAVD88, dates=len(metas), calm=int(calm.sum()), start=start, v=(prev or dict(meta=dict(v=2)))["meta"].get("v", 1),
+    out = dict(meta=dict(method=" ".join(__doc__.split("Method")[1].split("`update()`")[0].split()), mhw_navd88=MHW_NAVD88, dates=len(metas), calm=int(calm.sum()), start=start, v=(prev or dict(meta=dict(v=3)))["meta"].get("v", 1),
                          built=now.strftime("%Y-%m-%dT%H:%MZ")),
                transects=[dict(id=t["id"], a=ll(t["x0"], t["y0"]), b=ll(t["x1"], t["y1"]), c=ll(t["bx"], t["by"]), slope=round(t["slope"], 3), dem_mhw=t["dem_mhw"], **stats[k])
                           for k, t in enumerate(trans)],
@@ -215,6 +214,28 @@ def update(start: str = "2024-12-01", log=print, trans=None, path=None, until=No
     json.dump(out, open(path, "w"), separators=(",", ":"))
     log("passes in record", len(metas))
     return out
+
+
+def at(series, t, win=2):
+    """A series at the minute t. Both times in nanoseconds: pandas 3 may keep the index in microseconds, and until 2027-01-02 every pass therefore got the last value of its window, the water
+    two hours and the waves three hours after the picture."""
+    s = series[(series.index >= t - pd.Timedelta(hours=win)) & (series.index <= t + pd.Timedelta(hours=win))].dropna()
+    return float(np.interp(t.as_unit("ns").value, s.index.as_unit("ns").asi8, s.values)) if len(s) >= 2 else None
+
+
+def retide(prev, trans, log=print, wl=None, wav=None):
+    """The record with the water level and waves of the minute of each pass in place of those hours later (see at()). The edges as seen stay, only what was added for tide and set-up is
+    changed. Tried on the passes of two years against the gauge: a place scattered 10.5 m about its own months where it was 12.4 (around Atlantic City 13.2 and 22.2)."""
+    t = [pd.Timestamp(q) for q in prev["dates"]]; sl = np.array([q["slope"] for q in trans]); X = np.array([[np.nan if v is None else v for v in r] for r in prev["x"]], float); su = lambda h, p: .35 * sl * np.sqrt(h * 9.81 * p ** 2 / (2 * np.pi)) if h is not None and p is not None else 0 * sl
+    if wl is None: wl = coops_water_level("8534720", t[0] - pd.Timedelta(days=1), t[-1] + pd.Timedelta(days=1), "NAVD", "water_level")
+    if wav is None: wav = ndbc_history("44091", list(range(t[0].year, t[-1].year + 1)))
+    E, H, P, D, n = [], [], [], [], 0
+    for i, q in enumerate(t):
+        e0, h0, p0 = prev["eta"][i], prev["hs"][i], prev["tp"][i]; e, h, p = at(wl, q), at(wav["WVHT"], q, 3), at(wav["DPD"], q, 3); n += e is not None; e = e0 if e is None else round(e, 3); h, p = (h0, p0) if h is None or p is None else (round(h, 2), round(p, 1))
+        X[i] += (e - e0 + su(h, p) - su(h0, p0)) / sl; E.append(e); H.append(h); P.append(p); D.append(e - e0)
+    if n < .8 * len(D): raise RuntimeError(f"the gauge answered for only {n} of {len(D)} passes")
+    log(f"record with the tide of the right minute: {len(D)} passes, the level had been off by {np.std(D):.2f} m (sd)")
+    return {**prev, "meta": {**prev["meta"], "v": 3}, "eta": E, "hs": H, "tp": P, "calm": [bool(h is not None and h <= 2.0) for h in H], "x": [[None if not np.isfinite(v) else round(float(v), 1) for v in r] for r in X]}
 
 
 def again(prev, trans, log=print):

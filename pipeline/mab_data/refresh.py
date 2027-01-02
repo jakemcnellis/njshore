@@ -413,6 +413,11 @@ def main(argv=None):
             ok("shoreline")
         except Exception as e:
             log("satellite shorelines FAILED", repr(e)[:200])
+        try:                                                     # the south end: Stone Harbor Point and the Wildwoods (southend.py)
+            from . import southend
+            southend.build(log); ok("southend")
+        except Exception as e:  # noqa: BLE001 - the last one stays, with its own date on it
+            log("south end FAILED", repr(e)[:200])
     if "sst" in todo:
         from . import sst
         try:

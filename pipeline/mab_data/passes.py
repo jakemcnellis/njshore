@@ -224,7 +224,7 @@ def _over(a, b, q):
 def waiting(log=print):
     """A pass in the catalogue that the record has not seen, under 60 % cloud (the limit of shoreline.py)."""
     d = json.loads(REC[""].read_text())
-    if d["meta"].get("v") != 2: return False                        # the record is read anew first (shoreline.py), which takes a full run
+    if d["meta"].get("v", 1) < 2: return False                        # the record is read anew first (shoreline.py), which takes a full run
     last = dt.datetime.fromisoformat(d["dates"][-1].replace("Z", "+00:00")); tried = PATHS.cache / "passes/tried.json"; seen = json.loads(tried.read_text()) if tried.exists() else []
     new = [p for p in passes(items([-74.36, 39.46, -73.97, 40.13], max(2, (dt.datetime.now(UTC) - last).days + 1), 60)) if p["t"] > last + dt.timedelta(hours=1) and p["items"][0].id not in seen]
     if new: tried.parent.mkdir(parents=True, exist_ok=True); tried.write_text(json.dumps((seen + [p["items"][0].id for p in new])[-60:])); log("a new pass:", [f"{p['t']:%b %d %H:%M} {name(p['sat'])} {p['cloud']:.0f} % cloud" for p in new])

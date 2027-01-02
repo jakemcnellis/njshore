@@ -72,7 +72,7 @@ def _water(t, log=print):
 def correct(t, x, eta, hs, tp, log=print):
     """Take out what the water level and swash of each pass add to every beach at once."""
     ob = _water(t, log); r = x - np.nanmedian(x, 0); few = min(150, .3 * x.shape[1]); S = np.array([np.nanmedian(v) if np.isfinite(v).sum() > few else np.nan for v in r]); run = np.sqrt(np.maximum(hs, .1) * 1.56 * tp ** 2); d = ob - eta; ok = np.isfinite(S) & np.isfinite(run) & np.isfinite(d)
-    A = np.c_[np.ones(ok.sum()), d[ok], run[ok] - np.nanmean(run)]; b, *_ = np.linalg.lstsq(A, S[ok], rcond=None); adj = np.nan_to_num(b[1] * d) + np.nan_to_num(b[2] * (run - np.nanmean(run))); log(f"pass correction: {b[1]:.1f} m per m of extra water, {b[2]:.2f} m per m of sqrt(HL); {ok.sum()} passes"); return x - adj[:, None]
+    d = d if np.nanstd(d[ok]) > .05 else 0 * d; A = np.c_[np.ones(ok.sum()), d[ok], run[ok] - np.nanmean(run)]; b, *_ = np.linalg.lstsq(A, S[ok], rcond=None); adj = np.nan_to_num(b[1] * d) + np.nan_to_num(b[2] * (run - np.nanmean(run))); log(f"pass correction: {b[1]:.1f} m per m of extra water, {b[2]:.2f} m per m of sqrt(HL); {ok.sum()} passes"); return x - adj[:, None]
 
 
 def anomaly(t, x, c0, c1):

@@ -138,7 +138,7 @@ def static(src: Path, dst: Path, log=print, dem_ix=None):
     n = st.save(dst); more = {b.name: b.save(dst) for b in [old, pv, fr, *ph] if b.ix}; vf = {**st.ix, **old.ix, **pv.ix, **fr.ix}; [vf.update(b.ix) for b in ph]; (dst / "data/still.json").write_text(json.dumps({**vf, "_size": {st.name: n, **more}})); log("still", len(st.ix), "files", round(n / 1e6, 1), "MB;", {k: round(v / 1e6, 1) for k, v in more.items()})
 
 
-ROOM = 92e6                                                     # all that a refresh writes: with the still files the app's host takes 268 MB in all
+ROOM = 91.5e6                                                     # all that a refresh writes: with the still files the app's host takes 268 MB in all
 
 
 def tilesets(o, src: Path, eo: Bundle, live: Bundle):
