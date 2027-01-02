@@ -6937,7 +6937,7 @@ function renderDock() { clearTimeout(S.agT); S.agT = setTimeout(updAge, 60);
     const E = DATA.eo;
     if (E && !satHas(S.satView)) S.satView = SATV.map(v => v[0]).find(satHas) || 'photo';
     h = `<h2>Satellite, newest passes</h2><!--mini-->${E ? `<div class="row bcm">${SATV.filter(([k]) => satHas(k)).map(([k, l]) => `<button class="chip sm" data-sv="${k}" aria-pressed="${S.satView === k}">${l}</button>`).join('')}</div>${S.satView === 'photo' ? psMini() : S.satView === 'clouds' || S.satView === 'days' ? lkMini() : ''}<!--/mini-->${satBody(E)}` : '<p class="note">Satellite layers are not in this build.</p><!--/mini-->'}`;
-  } else if (m === 'storm') h = stormHTML();
+  } else if (m === 'storm') h = stormHTML().replace('</h2>', () => '</h2>' + wnChip());
   else if (WXM[m]) h = WXM[m].html();
   else {
     const sat = DATA.sat, tw = DATA.twl;
@@ -7069,15 +7069,11 @@ const wnT = (t, o) => new Intl.DateTimeFormat('en-US', Object.assign({ timeZone:
 const wnAt = t => `${wnT(t, { weekday: 'short' })} ${wnT(t, { hour: 'numeric' })}`;
 const wnLive = d => d && d.on && Date.now() / 1000 < d.b + 8 * 3600;
 function wnKey(d) { return d.rev + ':' + d.level; }
+const wnChip = () => wnLive(WN.d) ? `<div class="row"><button class="chip" id="wnTab" style="border-color:${WNC[WN.d.level]}">${esc(WN.d.title)}</button></div>` : '';
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#wnTab')) wnOpen(); });
 async function wnLoad() {
   let d = null; try { d = await fetchJSON('data/threat.json'); } catch (e) { return; }
-  WN.d = d; const b = $('#warnbar'); if (!b) return;
-  if (!wnLive(d)) { b.hidden = true; return; }
-  b.hidden = false; b.style.setProperty('--w', WNC[d.level]);
-  b.innerHTML = `<i aria-hidden="true">!</i><span><b>${esc(d.title)}</b><small>${esc(WNW[d.level])} · ${d.hazards.filter(h => h.level >= 2).map(h => ({ coast: 'coastal flooding', rain: 'heavy rain', wind: 'wind', surf: 'big surf' })[h.k]).join(', ') || 'see what is coming'}</small></span><u>Open</u>`;
-  b.onclick = () => wnOpen();
-  let seen = ''; try { seen = localStorage.getItem('mabWarn') || ''; } catch (e) {}
-  if (d.level >= 2 && seen !== wnKey(d)) wnOpen();
+  WN.d = d; if (S.mode === 'storm') renderDock();   // no bar over the map and no sheet by itself: the warning is a button in the Storm tab
 }
 function wnClose() { $('#warn').hidden = true; try { if (WN.d) localStorage.setItem('mabWarn', wnKey(WN.d)); } catch (e) {} }
 function wnOpen() {
