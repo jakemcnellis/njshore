@@ -2807,12 +2807,37 @@ function w3Sea(b, g) {                           // waves and water for the chos
   else { const s = d.storms.find(x => x.id === W3.scen), lv = Float32Array.from(stFill(s.lv)); sea = lv[7] / 100; bay = stAt(wts, lv) / 100; const w = s.wv || [5, 11, 90, 26, '']; tp = w[1]; const a0 = clamp(((w[2] - b.az + 540) % 360) - 180, -80, 80); [hs, dir] = w3Carry(w[0], tp, a0, w[3], g.H + sea); h10 = w3Carry(w[0], tp, a0, w[3], 10, 9)[0]; wind = { sandy: 55, jonas: 45, oct18: 38, sep26: 38, nov26: 40 }[s.id] || 38; name = `${s.name}, ${s.when}`; sub = `${f1(w[0] * 3.28084, 0)} ft at buoy ${w[4]}`; rain = 3; }
   const sl = beachBeta(g.k)[0]; return { hs, tp, dir, sea, bay, wind, name, sub, rain, t, wd: W3.scen === 'fc' && b.wd ? b.wd[i] : null, top: sea + runup2(h10, tp, sl) };
 }
+// ================= when the phone takes the graphics chip back (phase 19) =================
+// An iPhone short of memory takes the chip away from a page, most often as the 3-D opens (seen on January 1, 2027). The map library then puts its own layers back, but not the three that this
+// page draws by itself: wave colours, flood map and radar stayed away until the app was opened anew. Now they come back with what they had, and the 3-D opens itself again, twice at most.
+const CHIP = { had: [], n3: 0, say: 'The phone took the graphics chip back. Close this and open it again.' };
+function chipBack(map) {
+  const own = () => [[FieldLayer, 'landmask'], [StormLayer, 'tides'], [WXL, 'contours']], layer = map.getLayer.bind(map), source = map.getSource.bind(map);
+  map.getLayer = id => map.style ? layer(id) : undefined; map.getSource = id => map.style ? source(id) : undefined; for (const k of ['setLayoutProperty', 'setPaintProperty', 'setFilter', 'setFeatureState', 'removeFeatureState']) { const f = map[k].bind(map); map[k] = (...a) => map.style ? f(...a) : map; }
+  map.on('idle', () => { if (map.style) CHIP.had = own().filter(([l]) => map.getLayer(l.id)); });
+  map.on('webglcontextlost', () => {
+    const gl = map.painter && map.painter.context && map.painter.context.gl; Object.assign(GLF, { prog: null, U: null, vbo: null, wm: null, ext: null, err: null, units: 0 }); GLF.tex.clear(); GLF.lut.clear(); for (const h of [HM, ...HMX]) if (h) { h.gl = null; h.no = false; }
+    ST.g = ST.gerr = null; ST.tiles.clear(); ST.dirty = true; if (ST.ov) ST.ov.tex = null; PO.tiles.clear(); WX.err = null; WX.drop.length = 0; if (gl) WXC.delete(gl); for (const f of (RD.set && RD.set.F) || []) { if (f.bmp && f.bmp.close) f.bmp.close(); f.tex = f.bmp = f.raw = f.wait = null; f.err = false; }
+    if (window.mabDiag) mabDiag('map lost', 'context lost', {});
+  });
+  map.on('webglcontextrestored', () => map.once('style.load', () => {
+    plainElevation(map); for (const [l, b] of CHIP.had) if (!map.getLayer(l.id)) map.addLayer(l, map.getLayer(b) ? b : undefined); const s = RD.set; if (s) s.F.forEach((f, i) => rdFrame(s, i)); map.triggerRepaint(); if (window.mabDiag) mabDiag('map back', '', {});
+  }));
+}
+function chipThree(cv) {
+  if (cv.chip) return; cv.chip = true;
+  cv.addEventListener('webglcontextlost', () => {      // programs and pictures made on the chip are gone with it; kept, they left the next opening in the plain view
+    N3.kick = N3.FP = N3.P = N3.C = N3.fr = N3.sn = TW.gl = TW.P = null; if (TW.B) TW.B.tD = TW.B.t1 = TW.B.b2 = TW.B.f1 = TW.B.gl = null; const F = W3.g && W3.g.F; if (F) F.gl = null;
+    if (CHIP.n3 < 2) { w3Msg('The phone took the graphics chip back. One moment…'); setTimeout(() => { if (W3.on && !W3.gl) w3Msg(CHIP.say); }, 7000); }
+  });
+  cv.addEventListener('webglcontextrestored', () => { if (!W3.on || CHIP.n3 >= 2) return; CHIP.n3++; PC.l = 3; const k = W3.k, view = W3.view; setTimeout(() => { if (W3.on && !W3.gl) openWaves3d(() => Promise.resolve(k), { view }); }, 500); });
+}
 // ---- graphics set-up
 const W3_INT = new Set(['uA', 'uB', 'uS', 'uBed', 'uPh', 'uF', 'uR', 'uW', 'jc', 'wat', 'nC', 'vw', 'st']);
 function w3Set(gl, P, o) { gl.useProgram(P.p); for (const [k, v] of Object.entries(o)) { const l = P.u[k]; if (l == null) continue; if (k === 'N') gl.uniform2i(l, v[0], v[1]); else if (W3_INT.has(k)) gl.uniform1i(l, v); else if (typeof v === 'number') gl.uniform1f(l, v); else if (k === 'cW') gl.uniform4fv(l, v); else if (k === 'cP') gl.uniform1fv(l, v); else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else if (v.length === 2) gl.uniform2fv(l, v); else if (v.length === 3) gl.uniform3fv(l, v); else gl.uniform4fv(l, v); } }
 function w3GL() {
   if (W3.gl) return W3.gl; const cv = $('#w3c'), gl = cv.getContext('webgl2', { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('this phone has no WebGL 2');
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (window.mabDiag) mabDiag('3-D lost', 'context lost', { t3: W3.tank && +W3.tank.t.toFixed(1), scale: W3.scale }); W3.gl = null; W3.tank = null; N3.gl = N3.S = null; N3.ok = false; FR.c = null; N3.sng = null; w3Msg('The phone took the graphics chip back. Close this and open it again.'); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (window.mabDiag) mabDiag('3-D lost', 'context lost', { t3: W3.tank && +W3.tank.t.toFixed(1), scale: W3.scale }); W3.gl = null; W3.tank = null; N3.gl = N3.S = null; N3.ok = false; FR.c = null; N3.sng = null; w3Msg(CHIP.say); }); chipThree(cv);
   W3.P = { sf: wtProg(gl, WT_VS, W3_SURF), fo: wtProg(gl, WT_VS, W3_FOS) };
   // (the rest: w3Old)
   W3.vao = gl.createVertexArray(); W3.idx = W3.widx = W3.oidx = W3.S = W3.Fo = W3.hb = W3.hs = W3.fl = null; W3.pt = new Map(); W3.ib = gl.createBuffer(); w3Tiles(gl); return W3.gl = gl;
@@ -4285,7 +4310,7 @@ function f3Props(gl, g) {
 // ---- the graphics chip
 function f3GL() {
   if (F3.gl) return F3.gl; const cv = $('#f3c'), gl = cv.getContext('webgl2', { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('this phone has no WebGL 2');
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (F3.gl !== gl) return; F3.gl = S3.gl = null; S3.ok = false; if (window.mabDiag) mabDiag('street 3-D lost', 'context lost', {}); f3Msg('The phone took the graphics chip back. Close this and open it again.'); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (F3.gl !== gl) return; F3.gl = S3.gl = S3.kick = S3.limb = null; S3.ok = false; if (window.mabDiag) mabDiag('street 3-D lost', 'context lost', {}); f3Msg('The phone took the graphics chip back. Close this and open it again.'); });
   const sm = innerWidth < 760; F3.P = null; if (!s13Can(gl)) f3Old(gl); n3SkyGet();
   // (the older programs: f3Old)
   F3.vao = gl.createVertexArray(); const keep = [W3.Rt, W3.Wt]; w3Tiles(gl); F3.Rt = W3.Rt; F3.Wt = W3.Wt; [W3.Rt, W3.Wt] = keep;
@@ -7899,7 +7924,7 @@ async function boot() {
       { id: 'shade', type: 'hillshade', source: 'dem', paint: { 'hillshade-method': 'multidirectional', 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, .5, 11, .62, 15, .9], 'hillshade-shadow-color': 'rgba(0,6,20,.75)', 'hillshade-highlight-color': 'rgba(255,255,255,.22)', 'hillshade-accent-color': 'rgba(0,0,0,0)' } }],
       sky: { 'sky-color': '#0b2140', 'horizon-color': '#24466f', 'fog-color': '#0a1a33', 'sky-horizon-blend': .5, 'horizon-fog-blend': .6, 'fog-ground-blend': .4, 'atmosphere-blend': .6 } }
   });
-  map.on('error', e => console.warn(e && e.error));
+  map.on('error', e => console.warn(e && e.error)); chipBack(map);
   map.once('style.load', () => plainElevation(map)); if (innerWidth >= 760) map.setPadding({ left: 420, top: 0, right: 0, bottom: 0 });
   let arm = 0, mine = false, left = 0; map.on('render', () => { if (mine) { mine = false; left--; } else left = 2; clearTimeout(arm); if (left > 0) arm = setTimeout(() => { mine = true; map.triggerRepaint(); }, 90); }); const wake = () => { if (!document.hidden) { map.resize(); map.triggerRepaint(); } }; document.addEventListener('visibilitychange', wake); addEventListener('pageshow', wake);
   const turn = () => { const b = map.getBearing(), t = $('#bn'); t.hidden = Math.abs(b) < 1 && map.getPitch() < 1; t.firstElementChild.style.transform = `rotate(${-b}deg)`; }; map.on('rotate', turn); map.on('pitch', turn);
