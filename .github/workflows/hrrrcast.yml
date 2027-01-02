@@ -1,0 +1,40 @@
+# Logs how much static NOAA's AI storm model HRRRCast puts into the winds at jet level, for 30 days from 31 December 2026 (research/hrrrcast/README.md).
+# NOAA's archive keeps about three days, so a check that starts late or not at all loses nothing as long as the next one comes. It does not touch the site.
+name: HRRRCast check
+
+on:
+  schedule:
+    - cron: "41 7,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hrrrcast
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1            # v7.0.1
+        with:
+          sparse-checkout: |
+            research/hrrrcast
+            pipeline/requirements.txt
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0        # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --disable-pip-version-check -q $(grep -E '^(numpy|requests|eccodes|opencv-python-headless)==' pipeline/requirements.txt)
+      - run: python research/hrrrcast/check.py
+      - name: Keep the log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/hrrrcast/log.csv research/hrrrcast/README.md
+          git diff --cached --quiet && exit 0
+          git commit -q -m "HRRRCast check, $(date -u +%F)"
+          for k in 1 2 3; do git push && exit 0; sleep 5; git pull -q --rebase; done; exit 1
