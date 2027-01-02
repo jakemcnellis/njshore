@@ -64,6 +64,8 @@ The page and the programs in this repository have no open licence yet. Until one
 - [HRRR](https://registry.opendata.aws/noaa-hrrr-pds/): NOAA/NCEP, 3 km
 - [RRFS](https://nomads.ncep.noaa.gov/pub/data/nccf/com/rrfs/): NOAA/NCEP, 3 km
 - [GFS](https://registry.opendata.aws/noaa-gfs-bdp-pds/): NOAA/NCEP, 0.25° (to 5 days)
+- [GEFS ensemble (31 runs) off the shore, as a chance this app has tested](https://registry.opendata.aws/noaa-gefs/): NOAA/NCEP, 0.5°, 6-hourly, 5 days
+- [Wind readings at four places since 2021, to learn that chance from](https://registry.opendata.aws/noaa-isd/): NOAA Integrated Surface Database (ISD), accessed January 2, 2027, hourly
 
 ### Surf forecast inputs
 
